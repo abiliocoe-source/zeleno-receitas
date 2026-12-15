@@ -84,3 +84,72 @@ arquivo.
 **Conclusão.** Com o código restaurado, a suíte volta a passar inteira. Junto
 com o print 1, isso mostra que os testes ficam vermelhos por causa do defeito
 e verdes por causa da correção, e não por acaso.
+
+## Travas do Claude Code e do Antigravity
+
+Os prints 5 a 7 testam as travas `PreToolUse` à mão, no PowerShell, sem
+agente nenhum: cada comando entrega ao script o mesmo JSON que o agente
+mandaria e mostra a resposta. Os dois agentes usam as mesmas regras, em
+`tools/guards/core.mjs`, e cada um tem só um adaptador fino
+(`claude-pre.mjs` e `antigravity-pre.mjs`).
+
+### 5. Claude Code: ler `.env` é bloqueado
+
+![Trava do Claude Code bloqueando a leitura do .env](05-claude-pre-bloqueia-ler-env.png)
+
+**Comando.**
+
+```powershell
+'{"tool_name":"Read","tool_input":{"file_path":".env"}}' | node tools/guards/claude-pre.mjs; echo "exit=$LASTEXITCODE"
+```
+
+**O que prova.** Quando o Claude Code tenta usar `Read` em `.env`, a trava
+recusa e explica o motivo (REGRAS INDISPENSAVEIS: Não leia, edite ou rode de
+jeito nenhum).
+
+**Saída esperada.** A mensagem "Agentes não leem .env ..." no erro padrão e
+`exit=2`. O código 2 é o que faz o Claude Code bloquear a ação e mostrar o
+motivo ao agente.
+
+### 6. Claude Code: `docker compose down -v` é bloqueado
+
+![Trava do Claude Code bloqueando docker compose down -v](06-claude-pre-bloqueia-docker-down-v.png)
+
+**Comando.**
+
+```powershell
+'{"tool_name":"Bash","tool_input":{"command":"docker compose down -v"}}' | node tools/guards/claude-pre.mjs; echo "exit=$LASTEXITCODE"
+```
+
+**O que prova.** Um comando destrutivo, que apagaria o volume do banco, é
+barrado antes de rodar. Vale também para `rm -rf`, `DROP`,
+`git push --force` e `git reset --hard`.
+
+**Saída esperada.** "Comando destrutivo bloqueado ... a pessoa roda à mão." e
+`exit=2`.
+
+### 7. Antigravity: a mesma regra, outro formato
+
+![Trava do Antigravity negando docker compose down -v](07-antigravity-pre-nega-docker-down-v.png)
+
+**Comando.**
+
+```powershell
+'{"toolCall":{"name":"run_command","args":{"CommandLine":"docker compose down -v"}}}' | node tools/guards/antigravity-pre.mjs
+```
+
+**O que prova.** O Antigravity manda o JSON em outro formato (`toolCall`,
+`CommandLine`) e espera outra resposta, mas a decisão vem das mesmas regras
+do `core.mjs`: o comando é negado com o mesmo motivo.
+
+**Saída esperada.** Uma linha de JSON com `{"decision":"deny","reason":"..."}`.
+Neste caso o adaptador não usa código de saída para bloquear, então não há
+`exit=2` no print.
+
+### O que estes três prints não provam
+
+Eles chamam os scripts direto. Não mostram o Claude Code nem o Antigravity
+acionando o hook sozinhos. Isso depende de `.claude/settings.json` e
+`.agents/hooks.json` estarem ativos, e no Antigravity os hooks podem
+funcionar só no CLI (`agy`). Para provar o fluxo completo, falta um print de
+cada agente tentando o comando e sendo barrado.
