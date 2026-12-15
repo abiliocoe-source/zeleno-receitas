@@ -1,0 +1,11 @@
+.git
+.github
+.obsidian
+.claude
+.agents
+docs
+tools
+node_modules
+.env
+.env.*
+*.md

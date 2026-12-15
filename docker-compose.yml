@@ -1,0 +1,45 @@
+# Valores de desenvolvimento. Nada aqui serve para produção.
+services:
+  db:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: zeleno_admin
+      POSTGRES_PASSWORD: zeleno_admin_dev
+      POSTGRES_DB: zeleno
+    ports:
+      - "127.0.0.1:55432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./db/init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U zeleno_admin -d zeleno"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+  api:
+    build: .
+    environment:
+      PORT: "3000"
+      # Conexão do servidor: papel sem superuser e sem BYPASSRLS.
+      DATABASE_URL: postgres://zeleno_app:zeleno_app_dev@db:5432/zeleno
+      # Só migrate e seed usam esta.
+      DATABASE_ADMIN_URL: postgres://zeleno_admin:zeleno_admin_dev@db:5432/zeleno
+    ports:
+      - "127.0.0.1:3000:3000"
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      test:
+        - CMD
+        - node
+        - -e
+        - "fetch('http://127.0.0.1:3000/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"
+      interval: 3s
+      timeout: 3s
+      retries: 20
+      start_period: 5s
+
+volumes:
+  pgdata:
