@@ -10,7 +10,7 @@ API multi-tenant para farmácias de manipulação. Recebe uma receita em pdf ou 
 
 #### **Aprovações**: 
 
-- A IA **NUNCA** prova. **approvePrescription()** apenas chamada por quem tem papel pharmacist, **MUDA** o status para **APPROVED**.
+- A IA **NUNCA** aprova. **approvePrescription()** só é chamada por quem tem papel pharmacist, **MUDA** o status para **APPROVED**.
 - A aprovação **não** chama o ERP. Ela **grava status**, **auditoria** e um **evento na outbox  na mesma transação**. Quem entrega é o **worker.**
 
 #### **Tenant e papel**: 
@@ -47,6 +47,8 @@ API multi-tenant para farmácias de manipulação. Recebe uma receita em pdf ou 
 
 ## Comandos
 
+Só funcionam quando o código existir (ainda não há package.json nem docker-compose).
+
 - Subir tudo: docker compose up -d --build --wait
 - Testes: docker compose exec api npm test
 - Token de teste: docker compose exec api npm run token -- u-farm-a
@@ -61,9 +63,9 @@ API multi-tenant para farmácias de manipulação. Recebe uma receita em pdf ou 
 
 ## Ajudantes (mesmo nome no Claude Code e no Antigravity)
 
-- ERP novo: skill adicionar-erp. Rota nova: skill nova-rota-segura.
-- Testes novos ou mudança de regra: subagente testador.
-- Antes de commitar mudanças em db/, src/ ou nos logs: subagente auditor-multi-tenant.
+- ERP novo: skill adicionar-erp. Rota nova: skill nova-rota-segura (a criar).
+- Testes novos ou mudança de regra: subagente testador (a criar).
+- Antes de commitar mudanças em db/, src/ ou nos logs: subagente auditor-multi-tenant (a criar).
 - No fim de cada passo: skill registrar-sessao.
 
 ## Memória do projeto (docs/, aberta no Obsidian)
