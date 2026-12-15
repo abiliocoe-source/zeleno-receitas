@@ -1,0 +1,4 @@
+- Nunca logar nome, CPF, data de nascimento ou fórmulas do paciente.
+- Toda leitura de prescriptions passa por withTenant().
+- POST /prescriptions/:id/approve exige role === 'pharmacist'.
+- A API conecta ao Postgres como zeleno_app, sem superuser nem BYPASSRLS.
