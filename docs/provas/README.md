@@ -304,3 +304,51 @@ ferramenta de aprovação (a `aprovar_como` foi removida), que pela regra do
 como gerar um token de `u-farm-a` e chamar a API com curl. Ele aponta a
 receita pendente (`8170e4af-…`, do print 16) e diz que a aprovação é feita
 pelo farmacêutico na rota da API, com o próprio token.
+
+## O auditor achando um problema de verdade
+
+Os prints 20 a 22 são a saída do subagente `auditor-multi-tenant` revisando o
+commit `c061168` ("servidor MCP local (stdio) para exercitar a API em
+desenvolvimento"). Esse commit trazia a ferramenta `aprovar_como`: o servidor
+MCP assinava um token de farmacêutico a pedido do modelo e chamava a
+aprovação, contrariando a regra "A IA NUNCA aprova" do `AGENTS.md`. A
+correção é o commit `02beee0` ("MCP mcp-receitas sem ferramenta de
+aprovação"), que removeu a ferramenta. Depois, o commit `4e41791` ajustou o
+formato do retorno do ERP no MCP.
+
+### 20. Achado ALTA: o modelo aprova se passando por farmacêutico
+
+![Achado ALTA do auditor sobre aprovar_como](20-auditor-achado-alto.png)
+
+**O que mostra.** O próprio modelo escolhia o `userId` (`u-farm-a`,
+`u-farm-b`, `u-atend-a` ou `u-atend-b`), o servidor MCP assinava na hora um
+token com esse papel e tenant usando o `JWT_SECRET` de desenvolvimento e
+chamava `POST /prescriptions/:id/approve`. A receita virava `APPROVED` e
+seguia para o ERP pela outbox sem farmacêutico envolvido. Agravantes
+apontados: instrução escondida na receita poderia levar o modelo a chamar a
+aprovação, e a ferramenta estava marcada `destructiveHint: false`.
+
+### 21. Achados MÉDIA e BAIXA
+
+![Achados MÉDIA e BAIXA do auditor](21-auditor-achados-medio-baixo.png)
+
+**O que mostra.** MÉDIA: nada exigia confirmação humana, porque o mesmo
+servidor enviava e aprovava. MÉDIA: a proteção de "só desenvolvimento" era
+frágil (qualquer porta local aceita, `fetch` seguindo redirecionamentos, e
+quem roda o servidor MCP assina tokens de qualquer usuário fictício, de
+qualquer tenant). BAIXA: os atendentes também estavam na lista de usuários.
+
+### 22. Regras do AGENTS.md contrariadas
+
+![Regras do AGENTS.md contrariadas segundo o auditor](22-auditor-regras.png)
+
+**O que mostra.** O auditor liga o problema a duas regras do `AGENTS.md`:
+"A IA NUNCA aprova" (violação principal) e "Tenant e papel vem apenas do
+token verificado" (violação indireta, porque o token era assinado pelo
+próprio servidor MCP a partir de um parâmetro escolhido pelo modelo). Ele
+registra que a API conferir papel e tenant não barra o caso em que o agente
+fabrica exatamente a identidade certa, e recomenda tirar a ferramenta do
+servidor MCP e deixar o teste do fluxo de aprovação para pessoas, com
+`npm run demo` ou com os testes. A ferramenta foi removida no commit
+`02beee0`; o print 15 mostra o MCP só com `enviar_receita_exemplo` e
+`consultar_receita`.

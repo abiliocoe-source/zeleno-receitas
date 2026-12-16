@@ -39,6 +39,7 @@ As travas ficam em tools/guards/core.mjs, com um adaptador fino por ferramenta.
 | Trava do .env | [prova 5](provas/README.md#5-claude-code-ler-env-é-bloqueado) | Claude Code |
 | Trava de comando destrutivo | [prova 6](provas/README.md#6-claude-code-docker-compose-down--v-é-bloqueado) | Claude Code |
 | Mesma trava, formato do Antigravity | [prova 7](provas/README.md#7-antigravity-a-mesma-regra-outro-formato) | Antigravity (script à mão) |
+| Subagente auditor-multi-tenant barra aprovar_como (c061168, corrigido em 02beee0) | [provas 20 a 22](provas/README.md#o-auditor-achando-um-problema-de-verdade) | Claude Code |
 
 [Uma linha por prova que você realmente tirou. Onde algo não funcionou, diga
 o que tentou: por exemplo, se a trava no Antigravity só disparou pelo CLI agy.]
