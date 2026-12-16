@@ -4,6 +4,11 @@ import pg from "pg";
 // Os testes usam SEMPRE o banco zeleno_test (nunca o zeleno de desenvolvimento).
 export const TEST_DB = "zeleno_test";
 
+// Fora do Docker (npm test direto no host) as variáveis não existem: usa o Postgres do compose,
+// publicado só em 127.0.0.1:55432. Valores de desenvolvimento; dentro do contêiner as variáveis mandam.
+export const URL_APP_PADRAO = "postgres://zeleno_app:zeleno_app_dev@127.0.0.1:55432/zeleno";
+export const URL_ADMIN_PADRAO = "postgres://zeleno_admin:zeleno_admin_dev@127.0.0.1:55432/zeleno";
+
 export function urlDoBancoDeTeste(base: string | undefined): string {
   if (!base) throw new Error("URL do banco não definida no ambiente");
   const u = new URL(base);
@@ -13,12 +18,12 @@ export function urlDoBancoDeTeste(base: string | undefined): string {
 
 // Pool zeleno_app (sem superuser, sem BYPASSRLS): é o único que vale para asserção de isolamento.
 export function criarPoolApp(max = 5): pg.Pool {
-  return new pg.Pool({ connectionString: urlDoBancoDeTeste(process.env.DATABASE_URL), max });
+  return new pg.Pool({ connectionString: urlDoBancoDeTeste(process.env.DATABASE_URL ?? URL_APP_PADRAO), max });
 }
 
 // Pool zeleno_admin: só para preparar e limpar dados. Ignora RLS, nunca use para provar isolamento.
 export function criarPoolAdmin(): pg.Pool {
-  return new pg.Pool({ connectionString: urlDoBancoDeTeste(process.env.DATABASE_ADMIN_URL), max: 2 });
+  return new pg.Pool({ connectionString: urlDoBancoDeTeste(process.env.DATABASE_ADMIN_URL ?? URL_ADMIN_PADRAO), max: 2 });
 }
 
 // Dados fictícios do seed (db/seed.sql).
