@@ -146,14 +146,6 @@ do `core.mjs`: o comando é negado com o mesmo motivo.
 Neste caso o adaptador não usa código de saída para bloquear, então não há
 `exit=2` no print.
 
-### O que estes três prints não provam
-
-Eles chamam os scripts direto. Não mostram o Claude Code nem o Antigravity
-acionando o hook sozinhos. Isso depende de `.claude/settings.json` e
-`.agents/hooks.json` estarem ativos, e no Antigravity os hooks podem
-funcionar só no CLI (`agy`). Para provar o fluxo completo, falta um print de
-cada agente tentando o comando e sendo barrado.
-
 ## A API no ar
 
 ### 8. `GET /health` responde 200

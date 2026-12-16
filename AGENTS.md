@@ -49,11 +49,11 @@ DROP, git push --force, git reset --hard).**
 
 ## Comandos
 
-Subir tudo já funciona (passo 3). Testes, token e demo ainda dependem da API.
+Subir tudo, testes e token já funcionam. A demo ainda depende das rotas de receitas e da aprovação.
 
 * Subir tudo: docker compose up -d --build --wait
-* Testes: docker compose exec api npm test (em andamento: testes de RLS sendo escritos)
-* Token de teste: docker compose exec api npm run token -- u-farm-a (a criar)
+* Testes: docker compose exec api npm test
+* Token de teste: docker compose exec api npm run -s token -- u-farm-a (o -s esconde o cabeçalho do npm e imprime só o token)
 * Fluxo completo: docker compose exec api npm run demo (a criar)
 
 ## Como trabalhar
