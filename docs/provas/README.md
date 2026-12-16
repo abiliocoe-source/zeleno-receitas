@@ -153,3 +153,46 @@ acionando o hook sozinhos. Isso depende de `.claude/settings.json` e
 `.agents/hooks.json` estarem ativos, e no Antigravity os hooks podem
 funcionar só no CLI (`agy`). Para provar o fluxo completo, falta um print de
 cada agente tentando o comando e sendo barrado.
+
+## A API no ar
+
+### 8. `GET /health` responde 200
+
+![Invoke-WebRequest em /health com StatusCode 200](08-api-health-200.png)
+
+**Comando** (PowerShell, com a API de pé via `docker compose up -d --build --wait`).
+
+```powershell
+Invoke-WebRequest -Uri http://127.0.0.1:3000/health -UseBasicParsing
+```
+
+**O que prova.** A API sobe no contêiner e responde na porta 3000 do
+computador. A rota `/health` (em `src/app.ts`) só devolve `{ "status": "ok" }`
+e não consulta o banco, então este print prova que o processo está de pé e
+atendendo HTTP, e não que o banco está saudável. O banco é provado pelos
+testes de RLS (print 4).
+
+**Saída esperada.** `StatusCode : 200`, `StatusDescription : OK` e
+`Content : {"status":"ok"}`, com `Content-Type: application/json`. A data do
+print é 15/12/2026, 23:59 UTC.
+
+### 9. A suíte completa: 79 testes verdes
+
+![docker compose exec api npm test com 5 arquivos e 79 testes passando](09-npm-test-79-verdes.png)
+
+**Comando** (PowerShell, com a API e o banco no ar).
+
+```powershell
+docker compose exec api npm test
+```
+
+**O que prova.** A suíte inteira passa dentro do contêiner da API, contra o
+Postgres de verdade. São 5 arquivos: `token-script` (6 testes), `rls` (29),
+`logs` (8), `auth` (23) e `secret` (13). Isso cobre o isolamento por RLS, o
+login por token, o log só com IDs, a recusa de segredo de desenvolvimento
+fora do ambiente de dev e o script `npm run token`. Em relação ao print 4
+(21 testes só de RLS), o isolamento segue verde e entraram as camadas de
+autenticação e de log.
+
+**Saída esperada.** `Test Files 5 passed (5)` e `Tests 79 passed (79)`, sem
+nenhum teste em vermelho. O print é de 16/12/2026, 00:11 UTC.
