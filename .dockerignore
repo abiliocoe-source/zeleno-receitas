@@ -5,6 +5,7 @@
 .agents
 docs
 tools
+!tools/mcp-receitas
 node_modules
 .env
 .env.*

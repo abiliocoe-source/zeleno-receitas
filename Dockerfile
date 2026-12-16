@@ -11,6 +11,8 @@ COPY scripts ./scripts
 COPY db ./db
 COPY src ./src
 COPY test ./test
+# Só para os testes do servidor MCP de desenvolvimento rodarem no contêiner.
+COPY tools/mcp-receitas ./tools/mcp-receitas
 
 RUN chown -R node:node /app
 USER node
