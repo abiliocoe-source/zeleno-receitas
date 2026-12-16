@@ -17,15 +17,14 @@ trabalhar assim.]
 | Peça | Que erro ela evita | Claude Code | Antigravity |
 | --- | --- | --- | --- |
 | Regras (AGENTS.md) | agente sem contexto do domínio | CLAUDE.md com @AGENTS.md | AGENTS.md |
-| Regra por pasta | tabela nova sem RLS | .claude/rules/banco.md | .agents/rules/banco-e-rls.md |
 | Trava de segredos e comandos | ler .env, apagar o banco | hook PreToolUse | hook PreToolUse |
 | Trava "IA nunca aprova" | APPROVED fora da aprovação | hook PreToolUse | hook PreToolUse |
 | Trava "sem dado sensível em log" | log do corpo da receita | hook PreToolUse | hook PreToolUse |
 | Testes antes de encerrar | "pronto" com teste vermelho | hook Stop | hook Stop |
 | Skill adicionar-erp | ERP novo mexendo na aprovação | .claude/skills (cópia) | .agents/skills |
 | Skill registrar-sessao | raciocínio perdido entre sessões | .claude/skills (cópia) | .agents/skills |
-| Subagente auditor-multi-tenant | vazamento entre farmácias despercebido | .claude/agents | .agents/agents |
-| Subagente testador | teste escrito por quem escreveu o código | .claude/agents | .agents/agents |
+| Subagente auditor-multi-tenant | vazamento entre farmácias despercebido | .claude/agents | — |
+| Subagente testador | teste escrito por quem escreveu o código | .claude/agents | — |
 | MCP mcp-receitas | testar o fluxo montando requisição à mão | .mcp.json | .agents/mcp_config.json |
 | Vault docs/ | decisão que ninguém lê antes de mudar | Obsidian + AGENTS.md | Obsidian + AGENTS.md |
 
@@ -35,13 +34,11 @@ As travas ficam em tools/guards/core.mjs, com um adaptador fino por ferramenta.
 
 | Peça | Prova | Ferramenta |
 | --- | --- | --- |
-| Regras carregadas | ![](provas/claude-memory.png) | Claude Code |
-| Trava do .env | ![](provas/trava-env.png) | Claude Code |
-| Trava de log | ![](provas/trava-log.png) | Antigravity |
-| Auditor achou um problema | ![](provas/auditor.png) + commit abc1234 | Claude Code |
-| Skill adicionar-erp | ![](provas/erp-gamma-diff.png) | Claude Code |
-| MCP receitas | ![](provas/mcp.png) | Claude Code |
-| Instaladas no Antigravity | ![](provas/antigravity-installed.png) | Antigravity |
+| Testes pegam defeito real no withTenant | [provas 1 e 4](provas/README.md#provas-os-testes-pegam-defeito-real) | Claude Code |
+| Revisor de segurança automático | [provas 2 e 3](provas/README.md#2-alerta-do-revisor-de-segurança-automático) | Claude Code |
+| Trava do .env | [prova 5](provas/README.md#5-claude-code-ler-env-é-bloqueado) | Claude Code |
+| Trava de comando destrutivo | [prova 6](provas/README.md#6-claude-code-docker-compose-down--v-é-bloqueado) | Claude Code |
+| Mesma trava, formato do Antigravity | [prova 7](provas/README.md#7-antigravity-a-mesma-regra-outro-formato) | Antigravity (script à mão) |
 
 [Uma linha por prova que você realmente tirou. Onde algo não funcionou, diga
 o que tentou: por exemplo, se a trava no Antigravity só disparou pelo CLI agy.]
