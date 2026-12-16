@@ -8,12 +8,14 @@
   "scripts": {
     "migrate": "node scripts/migrate.mjs",
     "seed": "node scripts/seed.mjs",
+    "token": "node scripts/token.ts",
     "start": "node src/server.ts",
     "typecheck": "tsc --noEmit",
     "test": "vitest run"
   },
   "dependencies": {
     "fastify": "^5.12.10",
+    "jose": "^6.3.1",
     "pg": "^8.23.1",
     "zod": "^4.6.7"
   },

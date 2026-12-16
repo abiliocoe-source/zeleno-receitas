@@ -21,6 +21,9 @@ services:
     build: .
     environment:
       PORT: "3000"
+      # Só desenvolvimento. O prefixo "dev-only-" faz a API recusar subir se NODE_ENV não for development.
+      NODE_ENV: development
+      JWT_SECRET: dev-only-zeleno-jwt-secret-troque-em-producao
       # Conexão do servidor: papel sem superuser e sem BYPASSRLS.
       DATABASE_URL: postgres://zeleno_app:zeleno_app_dev@db:5432/zeleno
       # Só migrate e seed usam esta.

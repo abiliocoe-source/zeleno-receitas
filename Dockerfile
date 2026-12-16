@@ -1,11 +1,12 @@
 FROM node:26-slim
 WORKDIR /app
-ENV NODE_ENV=development
+# NODE_ENV não é definido aqui de propósito: só o docker-compose.yml define development.
+# Uma imagem implantada sem NODE_ENV recusa o JWT_SECRET de dev (falha fechada).
 
 COPY package.json package-lock.json ./
 RUN npm ci
 
-COPY tsconfig.json ./
+COPY tsconfig.json vitest.config.ts ./
 COPY scripts ./scripts
 COPY db ./db
 COPY src ./src
