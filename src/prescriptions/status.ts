@@ -6,3 +6,6 @@ export const STATUS = {
 } as const;
 
 export type StatusDaReceita = (typeof STATUS)[keyof typeof STATUS];
+
+// O único status em que o worker pode entregar a receita ao ERP. Fica aqui para o worker ler sem escrever o nome.
+export const STATUS_QUE_VAI_AO_ERP = STATUS.APPROVED;

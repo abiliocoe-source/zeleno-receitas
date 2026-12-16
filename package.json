@@ -9,6 +9,7 @@
     "migrate": "node scripts/migrate.mjs",
     "seed": "node scripts/seed.mjs",
     "token": "node scripts/token.ts",
+    "demo": "node scripts/demo.ts",
     "start": "node src/server.ts",
     "typecheck": "tsc --noEmit",
     "test": "vitest run"
