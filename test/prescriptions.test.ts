@@ -192,7 +192,7 @@ describe("GET /prescriptions/:id e isolamento entre tenants", () => {
     // controle positivo: o dono lê o mesmo conteúdo
     const doDono = await get(app, c.a.farm, id);
     expect(doDono.statusCode).toBe(200);
-    expect(doDono.json()).toEqual({ id, status: "PENDING_REVIEW", source: "text", extracted: lerExemplo(1).json });
+    expect(doDono.json()).toEqual({ id, status: "PENDING_REVIEW", source: "text", extracted: lerExemplo(1).json, erp: null });
 
     const doOutro = await get(app, c.b.farm, id);
     expect(doOutro.statusCode).toBe(404);

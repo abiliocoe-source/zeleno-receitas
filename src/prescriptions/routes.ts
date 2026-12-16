@@ -134,15 +134,33 @@ export function registrarRotasDeReceitas(app: FastifyInstance, extractor: Prescr
       if (!id.success) return naoEncontrada(request.id, reply); // evita o erro 22P02 do Postgres
 
       const achada = await withTenant(app.db, auth.tenantId, async (client) => {
-        const r = await client.query<{ id: string; status: string; source: string; extracted: unknown }>(
-          "SELECT id, status, source, extracted FROM prescriptions WHERE id = $1",
+        const r = await client.query<{
+          id: string;
+          status: string;
+          source: string;
+          extracted: unknown;
+          erp: string;
+          entrega: string | null;
+          attempts: number | null;
+        }>(
+          `SELECT p.id, p.status, p.source, p.extracted, t.erp, o.status AS entrega, o.attempts
+           FROM prescriptions p
+           JOIN tenants t ON t.id = p.tenant_id
+           LEFT JOIN erp_outbox o ON o.prescription_id = p.id AND o.event_type = 'prescription.approved'
+           WHERE p.id = $1`,
           [id.data],
         );
         return r.rows[0];
       });
       if (!achada) return naoEncontrada(request.id, reply); // outro tenant: a RLS esconde a linha
 
-      return { id: achada.id, status: achada.status, source: achada.source, extracted: achada.extracted };
+      // Sem evento na outbox não há entrega a mostrar. O banco grava DELIVERED; a API mostra SENT.
+      const erp =
+        achada.entrega === null
+          ? null
+          : { name: achada.erp, status: achada.entrega === "DELIVERED" ? "SENT" : achada.entrega, attempts: achada.attempts };
+
+      return { id: achada.id, status: achada.status, source: achada.source, extracted: achada.extracted, erp };
     });
 
     rotas.post(
