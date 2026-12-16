@@ -9,3 +9,4 @@ coverage/
 docs/_estudo/
 .claude/settings.local.json
 docs/perguntas-e-premissas.md
+.claude/worktrees/
