@@ -30,9 +30,14 @@ async function textoDoPdf(buffer: Buffer): Promise<string> {
   try {
     // verbosity 0: o pdf.js escreve avisos direto no stderr (fora do pino, com trechos do arquivo).
     const pdf = await getDocumentProxy(new Uint8Array(buffer), { verbosity: 0 });
-    paginas = pdf.numPages;
-    // Só extrai se o número de páginas couber no limite (PDF enorme não consome CPU à toa).
-    if (paginas <= LIMITE_PAGINAS) texto = (await extractText(pdf, { mergePages: true })).text;
+    try {
+      paginas = pdf.numPages;
+      // Só extrai se o número de páginas couber no limite (PDF enorme não consome CPU à toa).
+      if (paginas <= LIMITE_PAGINAS) texto = (await extractText(pdf, { mergePages: true })).text;
+    } finally {
+      // Libera o documento (worker, páginas e streams) em todo caminho; erro ao liberar não muda a resposta.
+      await pdf.loadingTask.destroy().catch(() => {});
+    }
   } catch {
     // Não repassa a mensagem da biblioteca (pode citar trechos do arquivo).
     throw new ErroDeNegocio(422, "invalid_file", "Não foi possível ler o PDF");
