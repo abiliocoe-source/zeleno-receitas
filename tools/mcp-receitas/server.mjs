@@ -68,6 +68,15 @@ export function lerConfiguracao(env = process.env) {
   };
 }
 
+// Do ERP voltam só nome e status em formato de código e tentativas como inteiro; o resto é descartado.
+function soErpSeguro(erp) {
+  const r = {};
+  if (typeof erp.name === "string" && ID_SEGURO.test(erp.name)) r.name = erp.name;
+  if (typeof erp.status === "string" && STATUS_SEGURO.test(erp.status)) r.status = erp.status;
+  if (Number.isSafeInteger(erp.attempts) && erp.attempts >= 0) r.attempts = erp.attempts;
+  return r;
+}
+
 // Lista fechada de campos que podem voltar ao modelo. Qualquer outro campo da API é descartado.
 function soIdsEStatus(json) {
   const r = {};
@@ -77,7 +86,7 @@ function soIdsEStatus(json) {
     r.erp =
       json.erp === null || typeof json.erp !== "object"
         ? null
-        : { name: String(json.erp.name), status: String(json.erp.status), attempts: Number(json.erp.attempts) };
+        : soErpSeguro(json.erp);
   }
   return r;
 }

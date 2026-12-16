@@ -126,6 +126,28 @@ describe("id e status devolvidos ao modelo: só formato de código", () => {
   });
 });
 
+describe("status do ERP devolvido ao modelo: só formato de código", () => {
+  it("nome, status ou tentativas do ERP com texto livre são descartados, e os de formato de código passam", async () => {
+    const livre = apiFalsa(200, {
+      id: "rx-1",
+      status: "APPROVED",
+      erp: { name: `erp de ${exemplo1.json.patient.name}`, status: `falhou para ${exemplo1.json.patient.cpf}`, attempts: "3 vezes" },
+    });
+    const r = await ferramentas(livre.fetch).consultarReceita({ userId: "u-farm-a", prescriptionId: "rx-1" });
+    expect(r.structuredContent).toStrictEqual({ prescriptionId: "rx-1", status: "APPROVED", erp: {} });
+    for (const s of SENSIVEIS) expect(JSON.stringify(r).includes(s)).toBe(false);
+
+    // Controle: nome, status e tentativas reais do erp-alpha passam.
+    const real = apiFalsa(200, { id: "rx-1", status: "APPROVED", erp: { name: "erp-alpha", status: "SENT", attempts: 1 } });
+    const ok = await ferramentas(real.fetch).consultarReceita({ userId: "u-farm-a", prescriptionId: "rx-1" });
+    expect(ok.structuredContent).toStrictEqual({
+      prescriptionId: "rx-1",
+      status: "APPROVED",
+      erp: { name: "erp-alpha", status: "SENT", attempts: 1 },
+    });
+  });
+});
+
 describe("erros HTTP do MCP: só httpStatus, código e requestId", () => {
   it.each([403, 404, 409])("HTTP %i vira isError com só httpStatus, error e requestId", async (status) => {
     const api = apiFalsa(status, {
