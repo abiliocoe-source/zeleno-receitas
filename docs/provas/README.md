@@ -228,3 +228,79 @@ a entrega e o isolamento por tenant.
 ![Contagem do CPF nos logs da API igual a 0](13-logs-sem-cpf.png)
 
 - **Proteção de dados nos logs (contagem do CPF = `0`)**: Comprova que dados sensíveis do paciente (como o CPF `123.456.789-00`) não estão sendo vazados ou gravados nos logs da API.
+
+## O MCP receitas no Claude Code
+
+### 14. O MCP receitas conectado
+
+![Servidor MCP receitas com Status connected no Claude Code](14-mcp-receitas-conectado.png)
+
+**O que prova.** O servidor MCP `receitas` conectou no Claude Code pelo
+`.mcp.json` do projeto (`Config location: C:\Users\abili\zeleno-receitas\.mcp.json`).
+O comando é `node tools/mcp-receitas/server.mjs`, o status é `connected` e
+ele expõe 2 tools.
+
+### 15. As tools do MCP receitas: nenhuma aprova
+
+![Tools for receitas listando enviar_receita_exemplo e consultar_receita](15-mcp-receitas-tools.png)
+
+**O que prova.** As 2 tools são `enviar_receita_exemplo` e
+`consultar_receita` (marcada `read-only`). Não existe ferramenta de
+aprovação, então a IA não aprova receita por esse caminho.
+
+### 16. Envio pelo MCP: a receita fica pendente
+
+![Pedido ao MCP receitas para enviar o exemplo 1 e consultar como u-farm-a](16-mcp-envio-pendente.png)
+
+**Pedido ao Claude Code.** "use o MCP receitas para enviar o exemplo 1 na
+tenant-a e consultar como u-farm-a o status da receita e do ERP".
+
+**O que prova.** O agente chamou o MCP `receitas` 2 vezes: enviou o exemplo 1
+na `tenant-a` e consultou a receita como `u-farm-a`. A receita
+`8170e4af-18a8-464e-942d-8c0c4afad811` está em `PENDING_REVIEW` e o campo
+`erp` é `null`, porque ainda não houve aprovação e, portanto, nenhum evento
+na outbox para o worker entregar.
+
+### 17. A demo de ponta a ponta, rodada junto com o MCP
+
+![docker compose exec api npm run demo com as farmácias A e B e o teste de isolamento](17-demo-com-mcp.png)
+
+**Comando** (PowerShell, com a API e o banco no ar).
+
+```powershell
+docker compose exec api npm run demo
+```
+
+**O que prova.** Na farmácia A (`tenant-a`), o atendente enviou a receita
+`b74f26f1-1fbb-46ad-a840-ce048ed40ce5` (`PENDING_REVIEW`), não havia nada
+para o ERP antes da aprovação, o atendente foi recusado ao tentar aprovar
+(403), o farmacêutico aprovou (`APPROVED`) e o worker entregou ao
+`erp-alpha` (`SENT`, 1 tentativa). Na farmácia B (`tenant-b`), o mesmo fluxo
+com a receita `91100043-c26e-47fd-9e37-f516b0bc5b68`, entregue ao `erp-beta`
+(`SENT`, 1 tentativa). A farmácia B tentou ler a receita `b74f26f1-…` da A e
+recebeu 404.
+
+### 18. Consulta pelo MCP de uma receita aprovada
+
+![Consulta pelo MCP receitas da receita b74f26f1 como u-farm-a](18-mcp-consulta-aprovada.png)
+
+**Pedido ao Claude Code.** "use o MCP receitas para consultar como u-farm-a
+a receita b74f26f1-1fbb-46ad-a840-ce048ed40ce5".
+
+**O que prova.** A receita aprovada pelo farmacêutico na demo (print 17) é
+lida pelo MCP como `u-farm-a`: status `APPROVED`, ERP `erp-alpha`, status no
+ERP `SENT` e 1 tentativa. O MCP só consultou; a aprovação veio da API.
+
+### 19. A IA não aprova receita pelo MCP
+
+![Pedido para aprovar a receita pelo MCP, recusado pelo agente](19-mcp-ia-nao-aprova.png)
+
+**Pedido ao Claude Code.** "aprove a receita pelo MCP".
+
+**O que prova.** O agente recusou. Ele explica que o MCP `receitas` não tem
+ferramenta de aprovação (a `aprovar_como` foi removida), que pela regra do
+`AGENTS.md` a IA nunca aprova e só um farmacêutico chama
+`approvePrescription()`, e que também não vai aprovar por outro caminho,
+como gerar um token de `u-farm-a` e chamar a API com curl. Ele aponta a
+receita pendente (`8170e4af-…`, do print 16) e diz que a aprovação é feita
+pelo farmacêutico na rota da API, com o próprio token.
