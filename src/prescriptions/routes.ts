@@ -4,6 +4,7 @@ import { extractText, getDocumentProxy } from "unpdf";
 import { z } from "zod";
 import { withTenant } from "../db/withTenant.ts";
 import { ErroDeNegocio } from "../erros.ts";
+import { approvePrescription, exigirFarmaceutico } from "./approve.ts";
 import { TextoNaoReconhecido, type PrescriptionExtractor } from "./extractor.ts";
 import { ExtractedPrescription } from "./schema.ts";
 
@@ -143,6 +144,30 @@ export function registrarRotasDeReceitas(app: FastifyInstance, extractor: Prescr
 
       return { id: achada.id, status: achada.status, source: achada.source, extracted: achada.extracted };
     });
+
+    rotas.post(
+      "/prescriptions/:id/approve",
+      {
+        // onRequest: depois da auth (401) e antes do parse do corpo, para o 403 vir antes de qualquer 4xx.
+        onRequest: async (request) => exigirFarmaceutico(request.auth!.role),
+      },
+      async (request, reply) => {
+        const auth = request.auth!;
+        const id = IdDaReceita.safeParse((request.params as { id?: unknown }).id);
+        if (!id.success) return naoEncontrada(request.id, reply);
+
+        const resultado = await approvePrescription(app.db, auth, id.data);
+        if (resultado.kind === "not_found") return naoEncontrada(request.id, reply);
+        if (resultado.kind === "conflict") return reply.code(409).send({ error: "conflict", requestId: request.id });
+
+        // Só chega aqui depois do COMMIT. requestId já vem do logger da requisição.
+        request.log.info(
+          { tenantId: auth.tenantId, userId: auth.userId, prescriptionId: resultado.id },
+          "receita aprovada",
+        );
+        return { id: resultado.id, status: resultado.status };
+      },
+    );
   });
 }
 
