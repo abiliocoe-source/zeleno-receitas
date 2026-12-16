@@ -188,3 +188,40 @@ autenticação e de log.
 
 **Saída esperada.** `Test Files 5 passed (5)` e `Tests 79 passed (79)`, sem
 nenhum teste em vermelho. O print é de 16/12/2026, 00:11 UTC.
+
+![](Screenshot%202026-12-15%20215653.png)
+
+![](Screenshot%202026-12-15%20215703.png)
+
+- **Upload, autenticação e extração (`POST /prescriptions` → `201 Created`)**: Comprova que a API valida o token JWT do usuário (`u-atend-a`), recebe o arquivo PDF da receita, extrai os dados estruturados (prescritor, paciente, fórmulas como Minoxidil e Biotina, e posologia) e cria o registro com status inicial `PENDING_REVIEW`.
+    
+- **Persistência e consulta (`GET /prescriptions/:id`)**: Comprova que a receita criada foi salva corretamente e pode ser consultada pelo seu `id`, retornando `source: "pdf"`, o status `PENDING_REVIEW` e os mesmos dados extraídos.
+    
+- **Proteção de dados nos logs (contagem do CPF = `0`)**: Comprova que dados sensíveis do paciente (como o CPF `123.456.789-00`) não estão sendo vazados ou gravados nos logs da API.
+
+
+### 10. Aprovação grava auditoria e evento na mesma transação
+
+![audit_log e erp_outbox da receita aprovada](10-aprovacao-auditoria-outbox.png)
+
+**O que prova.** Aprovação grava auditoria e evento na mesma transação.
+Receita `9c4d696d-…` criada e aprovada pela farmácia A (`u-farm-a`,
+`tenant-a`). O `audit_log` mostra `PRESCRIPTION_CREATED` e depois
+`PRESCRIPTION_APPROVED`. A `erp_outbox` tem um evento `prescription.approved`
+com status `PENDING` e 0 tentativas. O ERP não foi chamado.
+
+### 11. Demo de ponta a ponta
+
+![docker compose exec api npm run demo com as farmácias A e B e o teste de isolamento](11-demo-fluxo-completo.png)
+
+**Comando** (PowerShell, com a API e o banco no ar).
+
+```powershell
+docker compose exec api npm run demo
+```
+
+**O que prova.** Demo de ponta a ponta: a farmácia A e a farmácia B enviam
+receitas, o atendente não consegue aprovar (403), o farmacêutico aprova
+(`APPROVED`), o worker entrega ao ERP certo (`erp-alpha` para A, `erp-beta`
+para B) e a farmácia B não encontra a receita da A (404). Mostra a aprovação,
+a entrega e o isolamento por tenant.
