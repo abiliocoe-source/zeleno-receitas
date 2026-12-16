@@ -189,9 +189,9 @@ autenticação e de log.
 **Saída esperada.** `Test Files 5 passed (5)` e `Tests 79 passed (79)`, sem
 nenhum teste em vermelho. O print é de 16/12/2026, 00:11 UTC.
 
-![](Screenshot%202026-12-15%20215653.png)
+![POST /prescriptions com PDF devolve 201 e o GET devolve a mesma receita](12-upload-pdf-201-e-consulta.png)
 
-![](Screenshot%202026-12-15%20215703.png)
+![Contagem do CPF nos logs da API igual a 0](13-logs-sem-cpf.png)
 
 - **Upload, autenticação e extração (`POST /prescriptions` → `201 Created`)**: Comprova que a API valida o token JWT do usuário (`u-atend-a`), recebe o arquivo PDF da receita, extrai os dados estruturados (prescritor, paciente, fórmulas como Minoxidil e Biotina, e posologia) e cria o registro com status inicial `PENDING_REVIEW`.
     
