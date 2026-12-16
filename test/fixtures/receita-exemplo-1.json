@@ -1,0 +1,39 @@
+{
+  "prescriber": {
+    "name": "Dra. Marina Costa Ribeiro",
+    "crm": { "uf": "SP", "number": "000123" },
+    "rqe": "00045",
+    "specialty": "Dermatologista"
+  },
+  "patient": {
+    "name": "João Carlos Silva",
+    "cpf": "123.456.789-00",
+    "birthDate": "1988-05-14"
+  },
+  "issuedAt": "2026-12-07",
+  "formulas": [
+    {
+      "name": "Cápsulas Capilares",
+      "route": "oral",
+      "quantity": "60 cápsulas",
+      "components": [
+        { "name": "Minoxidil", "amount": { "value": 2.5, "unit": "mg" }, "qsp": false },
+        { "name": "Biotina", "amount": { "value": 5, "unit": "mg" }, "qsp": false },
+        { "name": "Zinco Quelato", "amount": { "value": 15, "unit": "mg" }, "qsp": false },
+        { "name": "Excipiente", "amount": { "value": 1, "unit": "cápsula" }, "qsp": true }
+      ],
+      "posology": "Tomar 1 cápsula ao dia, pela manhã, após o café. Uso contínuo por 60 dias."
+    },
+    {
+      "name": "Loção Capilar",
+      "route": "topical",
+      "quantity": "100 mL — frasco conta-gotas",
+      "components": [
+        { "name": "Minoxidil Sulfato", "amount": { "value": 5, "unit": "%" }, "qsp": false },
+        { "name": "Propilenoglicol", "amount": { "value": 10, "unit": "%" }, "qsp": false },
+        { "name": "Solução Hidroalcoólica", "amount": { "value": 100, "unit": "mL" }, "qsp": true }
+      ],
+      "posology": "Aplicar 1 mL no couro cabeludo seco, 1 vez ao dia, à noite."
+    }
+  ]
+}

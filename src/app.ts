@@ -6,6 +6,8 @@ import { chaveDoSegredo } from "./auth/token.ts";
 import "./auth/tipos.ts";
 import { createPool } from "./db/pool.ts";
 import { opcoesDeLog, registrarLogDeRequisicao, registrarTratadores } from "./logging/index.ts";
+import { MockExtractor, type PrescriptionExtractor } from "./prescriptions/extractor.ts";
+import { registrarRotasDeReceitas } from "./prescriptions/routes.ts";
 
 export type OpcoesDoApp = {
   pool?: pg.Pool; // os testes injetam o pool; por padrão nasce de DATABASE_URL (zeleno_app), sem conectar
@@ -13,6 +15,7 @@ export type OpcoesDoApp = {
   nodeEnv?: string; // por padrão vem de NODE_ENV
   logLevel?: string;
   logStream?: NodeJS.WritableStream; // os testes capturam o log aqui
+  extractor?: PrescriptionExtractor; // por padrão um mock com catálogo vazio (não reconhece nada)
 };
 
 export function buildApp(opts: OpcoesDoApp = {}): FastifyInstance {
@@ -20,6 +23,8 @@ export function buildApp(opts: OpcoesDoApp = {}): FastifyInstance {
   const segredo = validarJwtSecret(opts.jwtSecret ?? process.env.JWT_SECRET, opts.nodeEnv ?? process.env.NODE_ENV);
 
   const app = Fastify({
+    // JSON da receita: até 20 mil caracteres (no máximo ~80 KB em UTF-8). O padrão do Fastify é 1 MiB.
+    bodyLimit: 128 * 1024,
     logger: opcoesDeLog({ level: opts.logLevel ?? process.env.LOG_LEVEL, stream: opts.logStream }),
     // O log embutido de requisição não leva tenant/usuário (sai antes da auth ou sem o req):
     // desligado, e registrarLogDeRequisicao emite a linha única, só com a lista de permissão.
@@ -44,6 +49,8 @@ export function buildApp(opts: OpcoesDoApp = {}): FastifyInstance {
   registrarAuth(app, chaveDoSegredo(segredo)); // antes das rotas
 
   app.get("/health", async () => ({ status: "ok" }));
+
+  registrarRotasDeReceitas(app, opts.extractor ?? new MockExtractor(new Map()));
 
   // Só para conferência: devolve exatamente o que está no token verificado.
   app.get("/me", async (request) => {

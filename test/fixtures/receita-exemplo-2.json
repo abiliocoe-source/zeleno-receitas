@@ -1,0 +1,28 @@
+{
+  "prescriber": {
+    "name": "Dr. Carlos Eduardo Lima",
+    "crm": { "uf": "RJ", "number": "000456" },
+    "specialty": "Clínica Médica"
+  },
+  "patient": {
+    "name": "Maria Fernanda Oliveira",
+    "cpf": "987.654.321-11",
+    "birthDate": "1979-09-22"
+  },
+  "issuedAt": "2026-12-07",
+  "formulas": [
+    {
+      "name": "Composto Noturno",
+      "route": "oral",
+      "quantity": "30 doses — 60 cápsulas vegetais",
+      "components": [
+        { "name": "Magnésio Bisglicinato", "amount": { "value": 300, "unit": "mg" }, "qsp": false },
+        { "name": "L-Teanina", "amount": { "value": 200, "unit": "mg" }, "qsp": false },
+        { "name": "Vitamina B6 (Piridoxal-5-Fosfato)", "amount": { "value": 15, "unit": "mg" }, "qsp": false },
+        { "name": "Excipiente livre de lactose", "amount": { "value": 1, "unit": "dose (2 cápsulas)" }, "qsp": true }
+      ],
+      "posology": "Tomar 1 dose (2 cápsulas) por via oral, 40 minutos antes de dormir, por 30 dias."
+    }
+  ],
+  "pharmacistNotes": "Paciente relata intolerância à lactose. Utilizar obrigatoriamente cápsulas vegetais e excipiente livre de lactose."
+}

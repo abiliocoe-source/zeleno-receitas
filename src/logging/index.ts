@@ -1,5 +1,6 @@
 import type { FastifyInstance, FastifyRequest } from "fastify";
 import "../auth/tipos.ts";
+import { ErroDeNegocio } from "../erros.ts";
 
 type ErroSolto = { name?: unknown; code?: unknown; constraint?: unknown; statusCode?: unknown; validation?: unknown };
 
@@ -59,7 +60,13 @@ export function opcoesDeLog(opts: OpcoesDeLog = {}) {
   };
 }
 
-function classificar(err: unknown): { status: number; error: string } {
+type Classificado = { status: number; error: string; message?: string; campos?: string[] };
+
+function classificar(err: unknown): Classificado {
+  // Erro de negócio: status, código e mensagem são fixos (definidos no código, nunca do cliente).
+  if (err instanceof ErroDeNegocio) {
+    return { status: err.status, error: err.code, message: err.message, ...(err.campos ? { campos: err.campos } : {}) };
+  }
   const e = (typeof err === "object" && err !== null ? err : {}) as ErroSolto;
   if (ehErroDoPostgres(err)) {
     // 23xxx = violação de integridade (unique, FK, check): conflito. O resto é erro interno.
@@ -85,10 +92,15 @@ export function registrarLogDeRequisicao(app: FastifyInstance): void {
 // Respostas genéricas (nunca err.message) e log só com code/constraint.
 export function registrarTratadores(app: FastifyInstance): void {
   app.setErrorHandler((err, request, reply) => {
-    const { status, error } = classificar(err);
+    const { status, error, message, campos } = classificar(err);
     const log = status >= 500 ? request.log.error.bind(request.log) : request.log.warn.bind(request.log);
     log({ err }, "erro na requisição");
-    return reply.code(status).send({ error, requestId: request.id });
+    return reply.code(status).send({
+      error,
+      ...(message ? { message } : {}),
+      ...(campos ? { campos } : {}),
+      requestId: request.id,
+    });
   });
   app.setNotFoundHandler((request, reply) =>
     reply.code(404).send({ error: "not_found", requestId: request.id }),
