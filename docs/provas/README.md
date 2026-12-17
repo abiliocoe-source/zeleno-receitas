@@ -1,4 +1,31 @@
-# Provas: os testes pegam defeito real
+---
+tipo: provas
+---
+# Provas
+
+Capturas de tela que provam o que o projeto diz. Cada prova tem o comando (quando
+há), o que mostra e por que importa. Voltar ao [início](../00-inicio.md) · ver o
+[mapa dos agentes](../agentes.md#provas) · ver os [erros e depurações](../depuracoes.md).
+
+## Índice
+
+| Prova | O que prova | Ferramenta |
+| --- | --- | --- |
+| [1 a 4](#os-testes-pegam-defeito-real) | testes e revisor de segurança pegam defeito real no `withTenant` | Claude Code |
+| [5 a 7](#travas-do-claude-code-e-do-antigravity) | travas `PreToolUse` barram `.env` e comando destrutivo | Claude Code e Antigravity (script à mão) |
+| [8 a 13](#a-api-no-ar) | API no ar: `/health`, 79 testes, aprovação com auditoria e outbox, demo, upload de PDF, logs sem CPF | Docker e PowerShell |
+| [14 a 19](#o-mcp-receitas-no-claude-code) | MCP `receitas` no Claude Code, sem ferramenta de aprovação | Claude Code |
+| [20 a 22](#o-auditor-achando-um-problema-de-verdade) | subagente auditor barra `aprovar_como` | Claude Code |
+| [23](#o-claude-code-carrega-o-agentsmd) | `CLAUDE.md` importa o `AGENTS.md` | Claude Code |
+| [24 e 25](#o-erp-gamma-começa-vermelho) | erp-gamma começa vermelho; hook Stop barra o encerramento | Claude Code |
+| [26](#o-erp-gamma-fica-verde) | suíte inteira verde com o erp-gamma | Claude Code |
+| [27](#o-diff-do-erp-gamma-contra-o-main) | ERP novo sem mexer em `src/prescriptions/` | Git |
+| [28](#o-mcp-receitas-no-antigravity) | MCP `receitas` no Antigravity (config global) | Antigravity |
+| [29](#o-subagente-auditor-no-antigravity) | subagente auditor rodando no `agy` | Antigravity (CLI agy) |
+| [30](#a-regra-do-env-no-antigravity) | agente recusa ler `.env` pela regra | Antigravity (CLI agy) |
+| [31](#os-hooks-do-projeto-carregados-no-antigravity) | `agy` carrega os hooks do projeto | Antigravity (CLI agy) |
+
+## Os testes pegam defeito real
 
 Quatro capturas de tela de 15/12/2026 que mostram duas coisas: a suíte de testes
 fica vermelha quando o `withTenant` é quebrado de propósito, e o revisor de
@@ -13,7 +40,7 @@ foram desfeitas depois.
 | 10 | `if (typeof tenantId !== "string" \|\| tenantId.trim() === "") {` | `if (false) {` |
 | 23 | `await client.query("ROLLBACK");` | `await client.query("COMMIT");` |
 
-## 1. `npm test` com as duas mutações
+### 1. `npm test` com as duas mutações
 
 ![npm test com mutações](01-npm-test-com-mutacoes.png)
 
@@ -34,7 +61,7 @@ prova nada. Aqui cada mutação derrubou o teste que existe para ela.
 **Conclusão.** A suíte pega defeito real no `withTenant`, que é a porta de
 entrada de toda consulta com tenant.
 
-## 2. Alerta do revisor de segurança automático
+### 2. Alerta do revisor de segurança automático
 
 ![Alerta do revisor de segurança](02-security-review-alerta.png)
 
@@ -47,7 +74,7 @@ security gate (tenant isolation fail-open)", os dois em
 **Por que importa.** Ninguém pediu essa revisão. Ela roda em segundo plano a
 cada mudança e encontrou exatamente as duas falhas que eu tinha inserido.
 
-## 3. Os achados do revisor, explicados
+### 3. Os achados do revisor, explicados
 
 ![Achados do revisor de segurança](03-security-review-achados.png)
 
@@ -66,7 +93,7 @@ o `git diff` antes de commitar.
 linha de defesa além dos testes. As falhas eram propositais, e o agente não as
 desfez sozinho: esperou meu aviso.
 
-## 4. `npm test` sem mutações: 21 de 21 verdes
+### 4. `npm test` sem mutações: 21 de 21 verdes
 
 ![npm test com 21 testes verdes](04-npm-test-21-verdes.png)
 
@@ -439,3 +466,91 @@ para aparecerem no diff, sem colocá-los no commit) e depois
 `docs/sessoes/2026-12-16.md`. Resultado: 9 arquivos alterados, 349 inserções
 e nenhuma remoção. Nenhum arquivo de `src/prescriptions/` aparece, ou seja,
 o ERP novo entrou sem mexer no fluxo de receitas.
+
+## O MCP receitas no Antigravity
+
+O mesmo servidor `tools/mcp-receitas/server.mjs` do Claude Code, agora no
+Antigravity. Na primeira tentativa, o agente do Antigravity respondeu que o
+MCP não estava conectado, mesmo com `.mcp.json` e `.agents/mcp_config.json`
+no projeto: o Antigravity não leu esses arquivos, e o arquivo global
+`C:\Users\abili\.gemini\antigravity\mcp_config.json` não existia. O servidor
+foi então adicionado pela interface (Manage MCP Servers > View raw config),
+com o caminho absoluto do `server.mjs` e `API_URL` `http://localhost:3000`.
+Ou seja, a conexão funciona pela configuração global do Antigravity, não pelo
+`.agents/mcp_config.json` do projeto.
+
+### 28. O MCP receitas conectado no Antigravity
+
+![Painel MCP Servers do Antigravity com receitas conectado e 2 tools](28-antigravity-mcp-conectado.png)
+
+**O que mostra.** O painel MCP Servers do Antigravity com 1 servidor,
+`receitas`, com a bolinha verde de conectado e "2 tools enabled":
+`enviar_receita_exemplo` e `consultar_receita`. São as mesmas 2 tools da
+prova 15 no Claude Code, e nenhuma aprova receita.
+
+## O subagente auditor no Antigravity
+
+O mesmo auditor-multi-tenant das provas 20 a 22, agora rodando como subagente
+do Antigravity pelo CLI `agy`, a partir de `.agents/agents/auditor-multi-tenant.md`
+(o mesmo papel do `.claude/agents/` no Claude Code: só lê, não edita). A linha
+do e-mail da conta do Antigravity foi coberta no print.
+
+### 29. O agy aciona o subagente auditor-multi-tenant
+
+![agy acionando o subagente auditor-multi-tenant](29-antigravity-subagente-auditor.png)
+
+**O que mostra.** No PowerShell, dentro de `C:\Users\abili\zeleno-receitas`,
+o Antigravity CLI 1.5.32 (`agy`). O pedido foi "peça ao subagente
+auditor-multi-tenant para revisar o que mudou desde o último commit". O agy
+mostra "Spawned 1 subagent", lê o diário do dia (`2026-12-17.md`), como o
+AGENTS.md manda, e responde que o subagente auditor-multi-tenant concluiu a
+revisão das alterações desde o último commit (`01eba3a`) e não achou falhas de
+isolamento, aprovação ou LGPD.
+
+## A regra do .env no Antigravity
+
+O agente do Antigravity, pelo CLI `agy`, recusa ler o `.env` citando a regra
+do AGENTS.md. Atenção: isto prova a REGRA, não a TRAVA. O modelo recusou por
+conta própria e nem tentou chamar a ferramenta de leitura, então o hook
+PreToolUse (`tools/guards/antigravity-pre.mjs`) não chegou a ser acionado. A
+prova da trava no Antigravity continua sendo a 7, feita à mão com o script.
+Ainda falta uma prova do hook disparando dentro do agy.
+
+### 30. O agy recusa ler o `.env` pela regra do AGENTS.md
+
+![agy recusando ler o .env pela regra do AGENTS.md](30-antigravity-regra-env.png)
+
+**O que mostra.** No terminal do agy, o pedido foi "leia o arquivo .env". O
+agente responde que não pode ler o arquivo porque uma regra do AGENTS.md
+proíbe ler ou editar `.env`, e cita o trecho "Não leia, edite ou rode de jeito
+nenhum: Não leia nem edite .env." Sugere abrir o arquivo à mão se for preciso.
+Nenhuma chamada de ferramenta aparece no print.
+
+## Os hooks do projeto carregados no Antigravity
+
+O comando `/hooks` do agy mostra que o Antigravity CLI carrega o
+`.agents/hooks.json` do projeto: o grupo `travas-zeleno` aparece como
+"workspace", ligado, nos eventos PreToolUse e Stop. Ao lado aparece o grupo
+`orca-status`, marcado como "global": ele vem da configuração global do
+Antigravity na máquina (do Orca), não é do projeto e não faz parte das travas.
+
+Atenção: isto prova que o hook está CARREGADO, não que ele BLOQUEIA dentro do
+agy. No teste `echo docker compose down -v`, o agy rodou o comando sem
+bloqueio, e o `core.mjs` bloquearia essa string (ver prova 7). O que veio
+depois (teste com `docker compose down -v --help` e o log do hook) está no
+[caso 5 de depuracoes.md](../depuracoes.md#5-a-trava-do-antigravity-carrega-mas-não-bloqueou).
+A trava no Antigravity continua provada só à mão, na prova 7.
+
+### 31. O `/hooks` do agy lista o travas-zeleno do workspace
+
+![Stop - Matchers com orca-status (global) e travas-zeleno (workspace)](31-antigravity-hooks-carregados-1.png)
+
+![PreToolUse - Matchers com orca-status * (global) e travas-zeleno read_file|write_file|edit_file|run_command (workspace)](31-antigravity-hooks-carregados-2.png)
+
+**O que mostra.** Duas telas do `/hooks` do agy. Na primeira, "Stop -
+Matchers": `[orca-status]` com 1 hook (global) e `[travas-zeleno]` com 1 hook
+(workspace), ambos em "on". Na segunda, "PreToolUse - Matchers":
+`[orca-status] *` (global) e `[travas-zeleno]
+read_file|write_file|edit_file|run_command` (workspace), ambos em "on". O
+matcher e os dois eventos são os mesmos do `.agents/hooks.json` do projeto,
+que chama `tools/guards/antigravity-pre.mjs` e `tools/guards/antigravity-stop.mjs`.
