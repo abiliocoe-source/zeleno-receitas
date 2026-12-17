@@ -33,7 +33,8 @@ async function fluxoCompleto(): Promise<string> {
   const id = await receber(app, ATEND_A, 1);
   expect((await consultar(app, FARM_A, id)).statusCode).toBe(200);
   expect((await aprovar(app, FARM_A, id)).statusCode).toBe(200);
-  await dispatchOnce(pool, app.log);
+  // Rodada só no tenant do seed deste fluxo (tenant-a), não nos tenants de outros testes.
+  await dispatchOnce(pool, app.log, undefined, { soTenants: [FARM_A.tenantId] });
   return id;
 }
 

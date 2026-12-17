@@ -80,7 +80,8 @@ async function erpNoGet(t: TenantDeTeste, id: string): Promise<unknown> {
 
 const pedidosAlphaDe = (id: string) => [...alpha.recebidos].filter(([, p]) => p.referencia === id);
 const pedidosBetaDe = (id: string) => [...beta.recebidos].filter(([, p]) => p.order.externalId === id);
-const despachar = () => dispatchOnce(pool, logEspiao().log);
+// Rodada do worker só nos tenants do cenário: não toca em eventos de outra rodada de testes no mesmo banco.
+const despachar = () => dispatchOnce(pool, logEspiao().log, getErpAdapter, { soTenants: [c.a.tenantId, c.b.tenantId] });
 
 describe("da aprovação gravada até o ERP", () => {
   it("entrega a receita da farmácia A só ao erp-alpha e a da farmácia B só ao erp-beta", async () => {

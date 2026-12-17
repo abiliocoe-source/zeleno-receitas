@@ -352,3 +352,90 @@ servidor MCP e deixar o teste do fluxo de aprovação para pessoas, com
 `npm run demo` ou com os testes. A ferramenta foi removida no commit
 `02beee0`; o print 15 mostra o MCP só com `enviar_receita_exemplo` e
 `consultar_receita`.
+
+## O Claude Code carrega o AGENTS.md
+
+### 23. `/memory` mostra o AGENTS.md importado pelo CLAUDE.md
+
+![Tela /memory do Claude Code](23-claude-memory.png)
+
+**O que mostra.** Na tela `/memory` do Claude Code, as instruções do projeto
+vêm de `./CLAUDE.md` ("Checked in at ./CLAUDE.md") e, abaixo dele, o
+`AGENTS.md` aparece como `@-imported`. Ou seja, o Claude Code carrega o
+`AGENTS.md` pelo `CLAUDE.md`, sem copiar as regras para os dois arquivos.
+
+## O erp-gamma começa vermelho
+
+Os prints 24 e 25 são o passo 1 do erp-gamma: o teste
+`test/erp-gamma.test.ts` foi escrito pelo testador antes da implementação,
+e o vermelho é de propósito. Neste momento `src/erp/erp-gamma.ts` ainda não
+existe.
+
+### 24. O hook Stop barra o encerramento
+
+![Hook Stop barrando com typecheck vermelho](24-hook-stop-vermelho.png)
+
+**O que mostra.** Ao final da resposta, o Claude Code rodou os hooks `Stop`
+e o `tools/guards/claude-stop.mjs` reportou "Typecheck ou testes falharam.
+Corrija antes de encerrar." Os erros listados são todos em
+`test/erp-gamma.test.ts`: um `TS2307` (linha 9, não encontra o módulo
+`../src/erp/erp-gamma.ts`) e três `TS7006` (linhas 72 e 76, parâmetros `f` e
+`a` com tipo `any` implícito). O agente explica que os `TS7006` vêm do mesmo
+módulo ausente e que não vai "corrigir" agora, porque o teste deve falhar
+antes da implementação; o hook continua barrando até o passo 2.
+
+### 25. O teste novo falha por módulo ausente
+
+![npm test do erp-gamma falhando](25-erp-gamma-vermelho.png)
+
+**O que mostra.** `docker compose exec api npm test -- test/erp-gamma.test.ts`
+dentro do contêiner (`/app`): a suíte falha com
+`Cannot find module '../src/erp/erp-gamma.ts'`, no import da linha 9
+(`ErpGamma`, `montarPedidoGamma` e `PedidoGamma`). Resultado: 1 arquivo de
+teste com falha e nenhum teste executado, porque o arquivo nem chega a
+carregar.
+
+## O erp-gamma fica verde
+
+Os três prints da prova 26 são o passo 2 do erp-gamma: com
+`src/erp/erp-gamma.ts` implementado, o teste que estava vermelho nos prints
+24 e 25 passa, e a suíte inteira continua verde. Os prints estão na ordem de
+rolagem do terminal: começo, meio e fim com o resumo.
+
+### 26. A suíte inteira fica verde com o erp-gamma
+
+![Começo da saída do npm test](26-suite-verde-erp-gamma-1.png)
+
+![Meio da saída do npm test, com test/erp-gamma.test.ts verde](26-suite-verde-erp-gamma-2.png)
+
+![Fim da saída do npm test, com o resumo](26-suite-verde-erp-gamma-3.png)
+
+**O que mostra.** `docker compose exec api npm test` no PowerShell, com o
+Vitest v5.1.2 rodando dentro do contêiner (`/app`), sem filtro de arquivo.
+No meio, `test/erp-gamma.test.ts` aparece verde com 9 testes, entre eles
+"entrega a receita da farmácia B só ao erp-gamma, no formato dele, e a da
+farmácia A continua só no erp-alpha". Os testes das regras
+(`test/regras/*.test.ts`) também seguem verdes. No resumo do fim: 22
+arquivos de teste passando (22), 291 testes passando e 1 ignorado (292),
+em 32,29 s. O teste ignorado está em `test/mcp-receitas.test.ts`
+(27 testes, 1 skipped).
+
+## O diff do erp-gamma contra o main
+
+O print 27 mostra o tamanho da mudança do erp-gamma: só o adaptador novo, uma
+linha no registro e o teste. Nada em `src/prescriptions/`, nem nas rotas, nem
+no worker.
+
+### 27. `git diff --stat main`
+
+![git diff --stat main do erp-gamma](27-erp-gamma-diff.png)
+
+**O que mostra.** No PowerShell, `git add -N src test` (marca os arquivos novos
+para aparecerem no diff, sem colocá-los no commit) e depois
+`git diff --stat main`. Em código, só três arquivos: `src/erp/erp-gamma.ts`
+(51 linhas novas), `src/erp/registry.ts` (2 linhas novas) e
+`test/erp-gamma.test.ts` (226 linhas novas). O resto é documentação: o
+`docs/agentes.md`, o `docs/provas/README.md`, as provas 23 a 25 e o diário
+`docs/sessoes/2026-12-16.md`. Resultado: 9 arquivos alterados, 349 inserções
+e nenhuma remoção. Nenhum arquivo de `src/prescriptions/` aparece, ou seja,
+o ERP novo entrou sem mexer no fluxo de receitas.
