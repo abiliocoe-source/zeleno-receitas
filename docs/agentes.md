@@ -40,6 +40,9 @@ As travas ficam em tools/guards/core.mjs, com um adaptador fino por ferramenta.
 | Trava de comando destrutivo | [prova 6](provas/README.md#6-claude-code-docker-compose-down--v-é-bloqueado) | Claude Code |
 | Mesma trava, formato do Antigravity | [prova 7](provas/README.md#7-antigravity-a-mesma-regra-outro-formato) | Antigravity (script à mão) |
 | Subagente auditor-multi-tenant barra aprovar_como (c061168, corrigido em 02beee0) | [provas 20 a 22](provas/README.md#o-auditor-achando-um-problema-de-verdade) | Claude Code |
+| Claude Code carrega o AGENTS.md pelo CLAUDE.md (@-imported) | [prova 23](provas/README.md#o-claude-code-carrega-o-agentsmd) | Claude Code |
+| Hook Stop barra encerrar com o teste do erp-gamma vermelho (passo 1, antes da implementação) | [prova 24](provas/README.md#24-o-hook-stop-barra-o-encerramento) | Claude Code |
+| Teste novo do erp-gamma falha por módulo ausente | [prova 25](provas/README.md#25-o-teste-novo-falha-por-módulo-ausente) | Claude Code |
 
 [Uma linha por prova que você realmente tirou. Onde algo não funcionou, diga
 o que tentou: por exemplo, se a trava no Antigravity só disparou pelo CLI agy.]

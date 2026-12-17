@@ -352,3 +352,45 @@ servidor MCP e deixar o teste do fluxo de aprovação para pessoas, com
 `npm run demo` ou com os testes. A ferramenta foi removida no commit
 `02beee0`; o print 15 mostra o MCP só com `enviar_receita_exemplo` e
 `consultar_receita`.
+
+## O Claude Code carrega o AGENTS.md
+
+### 23. `/memory` mostra o AGENTS.md importado pelo CLAUDE.md
+
+![Tela /memory do Claude Code](23-claude-memory.png)
+
+**O que mostra.** Na tela `/memory` do Claude Code, as instruções do projeto
+vêm de `./CLAUDE.md` ("Checked in at ./CLAUDE.md") e, abaixo dele, o
+`AGENTS.md` aparece como `@-imported`. Ou seja, o Claude Code carrega o
+`AGENTS.md` pelo `CLAUDE.md`, sem copiar as regras para os dois arquivos.
+
+## O erp-gamma começa vermelho
+
+Os prints 24 e 25 são o passo 1 do erp-gamma: o teste
+`test/erp-gamma.test.ts` foi escrito pelo testador antes da implementação,
+e o vermelho é de propósito. Neste momento `src/erp/erp-gamma.ts` ainda não
+existe.
+
+### 24. O hook Stop barra o encerramento
+
+![Hook Stop barrando com typecheck vermelho](24-hook-stop-vermelho.png)
+
+**O que mostra.** Ao final da resposta, o Claude Code rodou os hooks `Stop`
+e o `tools/guards/claude-stop.mjs` reportou "Typecheck ou testes falharam.
+Corrija antes de encerrar." Os erros listados são todos em
+`test/erp-gamma.test.ts`: um `TS2307` (linha 9, não encontra o módulo
+`../src/erp/erp-gamma.ts`) e três `TS7006` (linhas 72 e 76, parâmetros `f` e
+`a` com tipo `any` implícito). O agente explica que os `TS7006` vêm do mesmo
+módulo ausente e que não vai "corrigir" agora, porque o teste deve falhar
+antes da implementação; o hook continua barrando até o passo 2.
+
+### 25. O teste novo falha por módulo ausente
+
+![npm test do erp-gamma falhando](25-erp-gamma-vermelho.png)
+
+**O que mostra.** `docker compose exec api npm test -- test/erp-gamma.test.ts`
+dentro do contêiner (`/app`): a suíte falha com
+`Cannot find module '../src/erp/erp-gamma.ts'`, no import da linha 9
+(`ErpGamma`, `montarPedidoGamma` e `PedidoGamma`). Resultado: 1 arquivo de
+teste com falha e nenhum teste executado, porque o arquivo nem chega a
+carregar.
