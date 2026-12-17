@@ -1,7 +1,7 @@
 import type pg from "pg";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import type { ErpAdapter } from "../src/erp/types.ts";
-import { dispatchOnce, type BuscarAdaptador } from "../src/outbox/worker.ts";
+import { dispatchOnce, type BuscarAdaptador, type LogDoWorker } from "../src/outbox/worker.ts";
 import { criarPoolAdmin, criarPoolApp } from "./fixtures/db.ts";
 import {
   criarEvento,
@@ -14,9 +14,10 @@ import {
 import { prepararBancoDeTeste } from "./fixtures/preparar-banco.ts";
 import { criarCenario, lerExemplo, limparCenario, type Cenario, type TenantDeTeste } from "./fixtures/receitas.ts";
 
-// Worker da outbox contra o Postgres real, com o pool zeleno_app (RLS valendo). dispatchOnce percorre
-// todos os tenants do banco: toda asserção é filtrada pelos dois tenants criados no beforeEach, e cada
-// um recebe um nome de ERP único, para o espião dele não ver envio de mais ninguém.
+// Worker da outbox contra o Postgres real, com o pool zeleno_app (RLS valendo). Toda rodada é restrita
+// (soTenants) aos dois tenants criados no beforeEach: outra rodada de testes no mesmo banco não mexe
+// nos eventos daqui, nem esta nos de lá. Cada tenant recebe um nome de ERP único, para o espião dele
+// não ver envio de mais ninguém.
 let pool: pg.Pool;
 let admin: pg.Pool;
 let c: Cenario;
@@ -48,6 +49,10 @@ const buscarEntre =
   (name) =>
     adaptadores.find((a) => a.name === name);
 
+// Uma rodada do worker só nos tenants do cenário deste teste.
+const despachar = (log: LogDoWorker, buscar: BuscarAdaptador) =>
+  dispatchOnce(pool, log, buscar, { soTenants: [c.a.tenantId, c.b.tenantId] });
+
 async function pronto(t: TenantDeTeste) {
   const prescriptionId = await criarReceitaAprovada(admin, t);
   const eventId = await criarEvento(admin, t.tenantId, prescriptionId);
@@ -62,7 +67,7 @@ describe("entrega com sucesso", () => {
     const { prescriptionId, eventId } = await pronto(c.a);
     const a = espiao(erpA);
 
-    await dispatchOnce(pool, logEspiao().log, buscarEntre(a.adaptador));
+    await despachar(logEspiao().log, buscarEntre(a.adaptador));
 
     expect(a.envios).toEqual([{ receita: { prescriptionId, dados: lerExemplo(1).json }, chave: eventId }]);
     expect(await lerEvento(admin, eventId)).toEqual({ status: "DELIVERED", attempts: 1 });
@@ -71,11 +76,11 @@ describe("entrega com sucesso", () => {
   it("não reenvia um evento já DELIVERED, mesmo com next_attempt_at vencido", async () => {
     const { eventId } = await pronto(c.a);
     const a = espiao(erpA);
-    await dispatchOnce(pool, logEspiao().log, buscarEntre(a.adaptador));
+    await despachar(logEspiao().log, buscarEntre(a.adaptador));
     expect(a.envios).toHaveLength(1);
 
     await vencer(eventId);
-    await dispatchOnce(pool, logEspiao().log, buscarEntre(a.adaptador));
+    await despachar(logEspiao().log, buscarEntre(a.adaptador));
 
     expect(a.envios).toHaveLength(1);
     expect(await lerEvento(admin, eventId)).toEqual({ status: "DELIVERED", attempts: 1 });
@@ -94,7 +99,7 @@ describe("falha e nova tentativa", () => {
     const a = espiao(erpA, new Error("erp fora do ar"));
 
     const antes = (await admin.query<{ t: string }>("SELECT clock_timestamp()::text AS t")).rows[0]!.t;
-    await dispatchOnce(pool, logEspiao().log, buscarEntre(a.adaptador));
+    await despachar(logEspiao().log, buscarEntre(a.adaptador));
 
     expect(a.envios).toHaveLength(1);
     expect(await lerEvento(admin, eventId)).toEqual({ status: "PENDING", attempts: falha });
@@ -115,18 +120,18 @@ describe("falha e nova tentativa", () => {
 
     for (let n = 1; n <= 4; n++) {
       await vencer(eventId);
-      await dispatchOnce(pool, logEspiao().log, buscar);
+      await despachar(logEspiao().log, buscar);
       expect(await lerEvento(admin, eventId)).toEqual({ status: "PENDING", attempts: n });
     }
     await vencer(eventId);
-    await dispatchOnce(pool, logEspiao().log, buscar);
+    await despachar(logEspiao().log, buscar);
     expect(await lerEvento(admin, eventId)).toEqual({ status: "FAILED", attempts: 5 });
     expect(a.envios).toHaveLength(5);
 
     // controle positivo na mesma rodada: um evento novo do mesmo tenant ainda é tentado
     const novo = await pronto(c.a);
     await vencer(eventId);
-    await dispatchOnce(pool, logEspiao().log, buscar);
+    await despachar(logEspiao().log, buscar);
 
     expect(a.envios.map((e) => e.chave).slice(5)).toEqual([novo.eventId]);
     expect(await lerEvento(admin, eventId)).toEqual({ status: "FAILED", attempts: 5 });
@@ -135,10 +140,10 @@ describe("falha e nova tentativa", () => {
   it("usa a mesma chave de idempotência em todas as tentativas do mesmo evento", async () => {
     const { eventId } = await pronto(c.a);
     const ruim = espiao(erpA, new Error("timeout depois de o ERP receber"));
-    await dispatchOnce(pool, logEspiao().log, buscarEntre(ruim.adaptador));
+    await despachar(logEspiao().log, buscarEntre(ruim.adaptador));
     await vencer(eventId);
     const bom = espiao(erpA);
-    await dispatchOnce(pool, logEspiao().log, buscarEntre(bom.adaptador));
+    await despachar(logEspiao().log, buscarEntre(bom.adaptador));
 
     expect([...ruim.envios, ...bom.envios].map((e) => e.chave)).toEqual([eventId, eventId]);
     expect(await lerEvento(admin, eventId)).toEqual({ status: "DELIVERED", attempts: 2 });
@@ -152,7 +157,7 @@ describe("o que o worker pega", () => {
     await admin.query("UPDATE erp_outbox SET next_attempt_at = now() + interval '1 hour' WHERE id = $1", [futuro.eventId]);
     const a = espiao(erpA);
 
-    await dispatchOnce(pool, logEspiao().log, buscarEntre(a.adaptador));
+    await despachar(logEspiao().log, buscarEntre(a.adaptador));
 
     expect(a.envios.map((e) => e.chave)).toEqual([vencido.eventId]);
     expect(await lerEvento(admin, futuro.eventId)).toEqual({ status: "PENDING", attempts: 0 });
@@ -165,7 +170,7 @@ describe("o que o worker pega", () => {
     const certo = await pronto(c.a);
     const a = espiao(erpA);
 
-    await dispatchOnce(pool, logEspiao().log, buscarEntre(a.adaptador));
+    await despachar(logEspiao().log, buscarEntre(a.adaptador));
 
     expect(a.envios.map((e) => e.chave)).toEqual([certo.eventId]);
     expect(await lerEvento(admin, outro)).toEqual({ status: "PENDING", attempts: 0 });
@@ -179,7 +184,7 @@ describe("o que o worker pega", () => {
     const b = espiao(erpB);
     const buscar = buscarEntre(a.adaptador, b.adaptador);
 
-    await dispatchOnce(pool, logEspiao().log, buscar);
+    await despachar(logEspiao().log, buscar);
     expect(a.envios).toHaveLength(10);
     expect(b.envios).toHaveLength(3);
     const r = await admin.query<{ status: string; attempts: number; n: number }>(
@@ -191,7 +196,7 @@ describe("o que o worker pega", () => {
       { status: "PENDING", attempts: 0, n: 2 },
     ]);
 
-    await dispatchOnce(pool, logEspiao().log, buscar);
+    await despachar(logEspiao().log, buscar);
     expect(a.envios.map((e) => e.chave).sort()).toEqual(deA.map((e) => e.eventId).sort());
     expect(b.envios).toHaveLength(3);
   });
@@ -207,7 +212,7 @@ describe("o que o worker pega", () => {
       await outra.query("BEGIN");
       await outra.query("SELECT 1 FROM erp_outbox WHERE id = $1 FOR UPDATE", [travado.eventId]);
 
-      rodada = dispatchOnce(pool, logEspiao().log, buscar);
+      rodada = despachar(logEspiao().log, buscar);
       let relogio: NodeJS.Timeout | undefined;
       const fim = await Promise.race([
         rodada.then(() => "terminou com a linha travada"),
@@ -226,7 +231,7 @@ describe("o que o worker pega", () => {
       await rodada;
     }
 
-    await dispatchOnce(pool, logEspiao().log, buscar);
+    await despachar(logEspiao().log, buscar);
     expect(await lerEvento(admin, travado.eventId)).toEqual({ status: "DELIVERED", attempts: 1 });
   });
 });
@@ -242,7 +247,7 @@ describe("só sai receita aprovada", () => {
     const aprovada = await pronto(c.a);
     const a = espiao(erpA);
 
-    await dispatchOnce(pool, logEspiao().log, buscarEntre(a.adaptador));
+    await despachar(logEspiao().log, buscarEntre(a.adaptador));
 
     expect(a.envios.map((e) => e.chave)).toEqual([aprovada.eventId]);
     expect(await lerEvento(admin, semAprovacao.eventId)).toEqual({ status: "PENDING", attempts: 1 });
@@ -258,7 +263,7 @@ describe("só sai receita aprovada", () => {
       const aprovada = await pronto(c.a);
       const a = espiao(erpA);
 
-      await dispatchOnce(pool, logEspiao().log, buscarEntre(a.adaptador));
+      await despachar(logEspiao().log, buscarEntre(a.adaptador));
 
       expect(a.envios.map((e) => e.chave)).toEqual([aprovada.eventId]);
       expect(await lerEvento(admin, naoAprovada.eventId)).toEqual({ status: "PENDING", attempts: 1 });
@@ -272,7 +277,7 @@ describe("só sai receita aprovada", () => {
     const valida = await pronto(c.a);
     const a = espiao(erpA);
 
-    await dispatchOnce(pool, logEspiao().log, buscarEntre(a.adaptador));
+    await despachar(logEspiao().log, buscarEntre(a.adaptador));
 
     expect(a.envios.map((e) => e.chave)).toEqual([valida.eventId]);
     expect(await lerEvento(admin, invalida.eventId)).toEqual({ status: "PENDING", attempts: 1 });
@@ -286,7 +291,7 @@ describe("tenants", () => {
     const a = espiao(erpA);
     const b = espiao(erpB);
 
-    await dispatchOnce(pool, logEspiao().log, buscarEntre(a.adaptador, b.adaptador));
+    await despachar(logEspiao().log, buscarEntre(a.adaptador, b.adaptador));
 
     expect(a.envios.map((e) => [e.receita.prescriptionId, e.chave])).toEqual([[doA.prescriptionId, doA.eventId]]);
     expect(b.envios.map((e) => [e.receita.prescriptionId, e.chave])).toEqual([[doB.prescriptionId, doB.eventId]]);
@@ -297,7 +302,7 @@ describe("tenants", () => {
     const doB = await pronto(c.b);
     const b = espiao(erpB);
 
-    await dispatchOnce(pool, logEspiao().log, buscarEntre(b.adaptador));
+    await despachar(logEspiao().log, buscarEntre(b.adaptador));
 
     expect(await lerEvento(admin, doA.eventId)).toEqual({ status: "PENDING", attempts: 1 });
     expect(await lerEvento(admin, doB.eventId)).toEqual({ status: "DELIVERED", attempts: 1 });
@@ -310,7 +315,7 @@ describe("tenants", () => {
     const a = espiao(erpA, new Error("erp fora do ar"));
     const b = espiao(erpB);
 
-    await dispatchOnce(pool, logEspiao().log, buscarEntre(a.adaptador, b.adaptador));
+    await despachar(logEspiao().log, buscarEntre(a.adaptador, b.adaptador));
 
     expect(await lerEvento(admin, doA.eventId)).toEqual({ status: "PENDING", attempts: 1 });
     expect(await lerEvento(admin, doB.eventId)).toEqual({ status: "DELIVERED", attempts: 1 });
@@ -326,12 +331,56 @@ describe("tenants", () => {
       return name === erpB ? b.adaptador : undefined;
     };
 
-    await dispatchOnce(pool, log, buscar);
+    await despachar(log, buscar);
 
     expect(doTenant(c.a.tenantId)).toEqual([
       { nivel: "error", campos: { tenantId: c.a.tenantId }, mensagem: "despacho do tenant falhou" },
     ]);
     expect(await lerEvento(admin, doA.eventId)).toEqual({ status: "PENDING", attempts: 0 });
+    expect(await lerEvento(admin, doB.eventId)).toEqual({ status: "DELIVERED", attempts: 1 });
+  });
+});
+
+describe("escopo da rodada (soTenants)", () => {
+  it("com soTenants só do tenant A, entrega o evento de A e deixa o de B intocado; a rodada seguinte só do B entrega o de B", async () => {
+    const doA = await pronto(c.a);
+    const doB = await pronto(c.b);
+    const a = espiao(erpA);
+    const b = espiao(erpB);
+    const buscar = buscarEntre(a.adaptador, b.adaptador);
+
+    await dispatchOnce(pool, logEspiao().log, buscar, { soTenants: [c.a.tenantId] });
+
+    expect(a.envios.map((e) => e.chave)).toEqual([doA.eventId]);
+    expect(await lerEvento(admin, doA.eventId)).toEqual({ status: "DELIVERED", attempts: 1 });
+    expect(b.envios).toEqual([]);
+    expect(await lerEvento(admin, doB.eventId)).toEqual({ status: "PENDING", attempts: 0 });
+
+    // controle positivo: o evento de B estava pronto e vencido; a rodada do B o entrega
+    await dispatchOnce(pool, logEspiao().log, buscar, { soTenants: [c.b.tenantId] });
+
+    expect(b.envios.map((e) => e.chave)).toEqual([doB.eventId]);
+    expect(await lerEvento(admin, doB.eventId)).toEqual({ status: "DELIVERED", attempts: 1 });
+    expect(a.envios).toHaveLength(1);
+  });
+
+  it("com soTenants vazio não despacha nada, e a rodada dos dois tenants entrega ambos", async () => {
+    const doA = await pronto(c.a);
+    const doB = await pronto(c.b);
+    const a = espiao(erpA);
+    const b = espiao(erpB);
+    const buscar = buscarEntre(a.adaptador, b.adaptador);
+
+    await dispatchOnce(pool, logEspiao().log, buscar, { soTenants: [] });
+
+    expect([a.envios, b.envios]).toEqual([[], []]);
+    expect(await lerEvento(admin, doA.eventId)).toEqual({ status: "PENDING", attempts: 0 });
+    expect(await lerEvento(admin, doB.eventId)).toEqual({ status: "PENDING", attempts: 0 });
+
+    // controle positivo: os mesmos eventos, na rodada dos dois tenants
+    await despachar(logEspiao().log, buscar);
+
+    expect(await lerEvento(admin, doA.eventId)).toEqual({ status: "DELIVERED", attempts: 1 });
     expect(await lerEvento(admin, doB.eventId)).toEqual({ status: "DELIVERED", attempts: 1 });
   });
 });
@@ -355,7 +404,7 @@ describe("logs do worker: só IDs", () => {
       const a = espiao(erpA, falha ? erroComDados() : undefined);
       const { log, doTenant } = logEspiao();
 
-      await dispatchOnce(pool, log, buscarEntre(a.adaptador));
+      await despachar(log, buscarEntre(a.adaptador));
 
       expect(a.envios).toHaveLength(1); // controle: o adaptador foi mesmo chamado, com os dados em mãos
       // toStrictEqual: nenhuma chave a mais (nem err, nem dados), e uma linha só para o evento.

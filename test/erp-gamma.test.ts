@@ -197,7 +197,8 @@ describe("da aprovação gravada até o erp-gamma", () => {
   const pedidosAlphaDe = (id: string) => [...alpha.recebidos].filter(([, p]) => p.referencia === id);
   const pedidosBetaDe = (id: string) => [...beta.recebidos].filter(([, p]) => p.order.externalId === id);
   const pedidosGammaDe = (id: string) => [...gamma().recebidos].filter(([, p]) => p.pedidoId === id);
-  const despachar = () => dispatchOnce(pool, logEspiao().log);
+  // Rodada do worker só nos tenants do cenário: não toca em eventos de outra rodada de testes no mesmo banco.
+  const despachar = () => dispatchOnce(pool, logEspiao().log, getErpAdapter, { soTenants: [c.a.tenantId, c.b.tenantId] });
 
   it("entrega a receita da farmácia B só ao erp-gamma, no formato dele, e a da farmácia A continua só no erp-alpha", async () => {
     const idA = await receber(c.a, 1);

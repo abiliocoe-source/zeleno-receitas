@@ -18,6 +18,10 @@ const alpha = getErpAdapter("erp-alpha") as ErpAlpha;
 const beta = getErpAdapter("erp-beta") as ErpBeta;
 const noAlpha = (id: string) => [...alpha.recebidos.values()].filter((p) => p.referencia === id);
 const noBeta = (id: string) => [...beta.recebidos.values()].filter((p) => p.order.externalId === id);
+// Rodada do worker só nos dois tenants do seed que este arquivo usa, não nos tenants de outros testes.
+// Os dois juntos: a receita de A não chega ao erp-beta mesmo com a rodada passando pelo tenant B.
+const despachar = () =>
+  dispatchOnce(pool, logEspiao().log, getErpAdapter, { soTenants: [FARM_A.tenantId, FARM_B.tenantId] });
 
 beforeAll(() => {
   pool = criarPoolApp();
@@ -38,7 +42,7 @@ describe("entrega ao ERP pela outbox", () => {
     expect((await aprovar(app, FARM_A, id)).statusCode).toBe(200);
     expect(noAlpha(id)).toHaveLength(0); // aprovar não chama o ERP
 
-    await dispatchOnce(pool, logEspiao().log);
+    await despachar();
 
     expect(noAlpha(id)).toHaveLength(1);
     expect(noBeta(id)).toHaveLength(0);
@@ -49,7 +53,7 @@ describe("entrega ao ERP pela outbox", () => {
     expect((await aprovar(app, FARM_B, id)).statusCode).toBe(200);
     expect(noBeta(id)).toHaveLength(0); // aprovar não chama o ERP
 
-    await dispatchOnce(pool, logEspiao().log);
+    await despachar();
 
     expect(noBeta(id)).toHaveLength(1);
     expect(noAlpha(id)).toHaveLength(0);

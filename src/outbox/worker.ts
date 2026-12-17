@@ -81,14 +81,20 @@ function despacharTenant(pool: pg.Pool, tenantId: string, buscar: BuscarAdaptado
   });
 }
 
+// soTenants restringe a rodada a esses tenants (os testes usam para não despachar eventos de outra
+// rodada da suíte no mesmo banco). Sem ele, a rodada varre todos, como no worker de produção.
+export type OpcoesDoDespacho = { soTenants?: readonly string[] };
+
 export async function dispatchOnce(
   pool: pg.Pool,
   log: LogDoWorker,
   buscar: BuscarAdaptador = getErpAdapter,
+  { soTenants }: OpcoesDoDespacho = {},
 ): Promise<void> {
   // tenant_ids() devolve só IDs e roda fora da RLS de propósito; todo o resto é dentro de withTenant.
   const { rows } = await pool.query<{ id: string }>("SELECT tenant_ids AS id FROM tenant_ids()");
-  for (const { id: tenantId } of rows) {
+  const alvo = soTenants ? rows.filter((r) => soTenants.includes(r.id)) : rows;
+  for (const { id: tenantId } of alvo) {
     let resultados: Resultado[];
     try {
       resultados = await despacharTenant(pool, tenantId, buscar);
