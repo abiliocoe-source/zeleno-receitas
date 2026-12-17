@@ -394,3 +394,48 @@ dentro do contêiner (`/app`): a suíte falha com
 (`ErpGamma`, `montarPedidoGamma` e `PedidoGamma`). Resultado: 1 arquivo de
 teste com falha e nenhum teste executado, porque o arquivo nem chega a
 carregar.
+
+## O erp-gamma fica verde
+
+Os três prints da prova 26 são o passo 2 do erp-gamma: com
+`src/erp/erp-gamma.ts` implementado, o teste que estava vermelho nos prints
+24 e 25 passa, e a suíte inteira continua verde. Os prints estão na ordem de
+rolagem do terminal: começo, meio e fim com o resumo.
+
+### 26. A suíte inteira fica verde com o erp-gamma
+
+![Começo da saída do npm test](26-suite-verde-erp-gamma-1.png)
+
+![Meio da saída do npm test, com test/erp-gamma.test.ts verde](26-suite-verde-erp-gamma-2.png)
+
+![Fim da saída do npm test, com o resumo](26-suite-verde-erp-gamma-3.png)
+
+**O que mostra.** `docker compose exec api npm test` no PowerShell, com o
+Vitest v5.1.2 rodando dentro do contêiner (`/app`), sem filtro de arquivo.
+No meio, `test/erp-gamma.test.ts` aparece verde com 9 testes, entre eles
+"entrega a receita da farmácia B só ao erp-gamma, no formato dele, e a da
+farmácia A continua só no erp-alpha". Os testes das regras
+(`test/regras/*.test.ts`) também seguem verdes. No resumo do fim: 22
+arquivos de teste passando (22), 291 testes passando e 1 ignorado (292),
+em 32,29 s. O teste ignorado está em `test/mcp-receitas.test.ts`
+(27 testes, 1 skipped).
+
+## O diff do erp-gamma contra o main
+
+O print 27 mostra o tamanho da mudança do erp-gamma: só o adaptador novo, uma
+linha no registro e o teste. Nada em `src/prescriptions/`, nem nas rotas, nem
+no worker.
+
+### 27. `git diff --stat main`
+
+![git diff --stat main do erp-gamma](27-erp-gamma-diff.png)
+
+**O que mostra.** No PowerShell, `git add -N src test` (marca os arquivos novos
+para aparecerem no diff, sem colocá-los no commit) e depois
+`git diff --stat main`. Em código, só três arquivos: `src/erp/erp-gamma.ts`
+(51 linhas novas), `src/erp/registry.ts` (2 linhas novas) e
+`test/erp-gamma.test.ts` (226 linhas novas). O resto é documentação: o
+`docs/agentes.md`, o `docs/provas/README.md`, as provas 23 a 25 e o diário
+`docs/sessoes/2026-12-16.md`. Resultado: 9 arquivos alterados, 349 inserções
+e nenhuma remoção. Nenhum arquivo de `src/prescriptions/` aparece, ou seja,
+o ERP novo entrou sem mexer no fluxo de receitas.

@@ -43,6 +43,8 @@ As travas ficam em tools/guards/core.mjs, com um adaptador fino por ferramenta.
 | Claude Code carrega o AGENTS.md pelo CLAUDE.md (@-imported) | [prova 23](provas/README.md#o-claude-code-carrega-o-agentsmd) | Claude Code |
 | Hook Stop barra encerrar com o teste do erp-gamma vermelho (passo 1, antes da implementação) | [prova 24](provas/README.md#24-o-hook-stop-barra-o-encerramento) | Claude Code |
 | Teste novo do erp-gamma falha por módulo ausente | [prova 25](provas/README.md#25-o-teste-novo-falha-por-módulo-ausente) | Claude Code |
+| Suíte inteira verde com o erp-gamma implementado (passo 2): 22 arquivos, 291 testes passando e 1 ignorado | [prova 26](provas/README.md#26-a-suíte-inteira-fica-verde-com-o-erp-gamma) | Claude Code |
+| Diff do erp-gamma contra o main: em código só src/erp/erp-gamma.ts, src/erp/registry.ts e test/erp-gamma.test.ts, nada em src/prescriptions/ | [prova 27](provas/README.md#27-git-diff---stat-main) | Claude Code |
 
 [Uma linha por prova que você realmente tirou. Onde algo não funcionou, diga
 o que tentou: por exemplo, se a trava no Antigravity só disparou pelo CLI agy.]
