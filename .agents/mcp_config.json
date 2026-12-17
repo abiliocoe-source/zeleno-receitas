@@ -1,0 +1,9 @@
+{
+  "mcpServers": {
+    "receitas": {
+      "command": "node",
+      "args": ["tools/mcp-receitas/server.mjs"],
+      "env": { "API_URL": "http://localhost:3000" }
+    }
+  }
+}
