@@ -7,13 +7,12 @@ Voltar ao [início](00-inicio.md) · [provas](provas/PROVAS-EXPLICADAS.md) · [m
 
 > **Aviso.** Os casos desta página foram levantados e escritos por um agente de IA
 > automatizado (Claude Code), a partir dos diários, das provas e do `git log`,
-> apenas para fins de registro. As marcas `[ESCREVER: ...]` ficam para eu completar.
+> apenas para fins de registro.
 
 Casos reais em que a IA errou, uma configuração ou o ambiente falhou, ou o guia
 do desafio estava desatualizado, e como cada um foi percebido e resolvido. Só
 entra aqui o que está registrado nos [diários](sessoes/), nas
-[provas](provas/PROVAS-EXPLICADAS.md) ou no `git log`. Onde falta o meu porquê, fica a
-marca `[ESCREVER: ...]`.
+[provas](provas/PROVAS-EXPLICADAS.md) ou no `git log`.
 
 ## Resumo
 
@@ -53,7 +52,6 @@ marca `[ESCREVER: ...]`.
   retorno do ERP. A [prova 15](provas/PROVAS-EXPLICADAS.md#15-as-tools-do-mcp-receitas-nenhuma-aprova)
   mostra o MCP só com 2 tools, e a [prova 19](provas/PROVAS-EXPLICADAS.md#19-a-ia-não-aprova-receita-pelo-mcp)
   mostra o agente recusando aprovar.
-- **Lição.** [ESCREVER: o que este caso me ensinou, em uma ou duas frases]
 
 ## 2. Mutações no `withTenant`: testes e revisor pegaram
 
@@ -67,7 +65,6 @@ marca `[ESCREVER: ...]`.
 - **Causa.** Erro inserido de propósito, para provar que os testes pegam
   defeito real.
 - **Correção.** Mutações desfeitas; a suíte voltou a ficar verde (prova 4).
-- **Lição.** [ESCREVER: o que este caso me ensinou, em uma ou duas frases]
 
 ## 3. Hook Stop vermelho com o Docker fechado
 
@@ -84,7 +81,6 @@ marca `[ESCREVER: ...]`.
   parece que a suíte está vazia, mas é o banco que não responde.
 - **Correção.** Abrir o Docker Desktop. Fica a nota: o hook Stop roda os
   testes no host e depende da stack do Docker no ar.
-- **Lição.** [ESCREVER: o que este caso me ensinou, em uma ou duas frases]
 
 ## 4. Falha intermitente no `outbox-worker.test.ts`
 
@@ -102,7 +98,6 @@ marca `[ESCREVER: ...]`.
   testes despacham só os próprios tenants e um teste novo prova o escopo. O
   worker de produção não mudou. O README registra em riscos conhecidos que
   duas sessões não podem rodar `npm test` ao mesmo tempo.
-- **Lição.** [ESCREVER: o que este caso me ensinou, em uma ou duas frases]
 
 ## 5. A trava do Antigravity carrega, mas não bloqueou
 
@@ -122,8 +117,7 @@ marca `[ESCREVER: ...]`.
   o hook fora da pasta do repo, o Node não acha o script, e uma falha de hook
   do workspace é ignorada em silêncio (fail-open). O grupo global
   `orca-status` (matcher `*`) é um suspeito secundário.
-- **Correção.** EM ABERTO. Patch de depuração na árvore de trabalho, sem
-  commit: caminho absoluto no PreToolUse do `.agents/hooks.json`, log de cada
+- **Correção.** EM ABERTO. Foi aplicado um patch de depuração: caminho absoluto no PreToolUse do `.agents/hooks.json`, log de cada
   etapa em `%TEMP%\zeleno-hook.log` e fail-closed (nega) se a entrada não
   for JSON válido, em `tools/guards/antigravity-pre.mjs`. O Stop ainda usa
   caminho relativo. Com o patch, o log mostrou o hook disparando com o
@@ -133,10 +127,9 @@ marca `[ESCREVER: ...]`.
   pela regra do AGENTS.md, sem chamar a ferramenta, então o hook ainda não foi
   visto negando um comando dentro do agy (diário de
   [17/12](sessoes/2026-12-17.md), sessão das 01:58).
-  [DECIDIR: caminho final no `.agents/hooks.json` (relativo a `.agents`, como
-  `../tools/guards/...`, ou absoluto) e se o log de depuração sai antes do
-  commit.]
-- **Lição.** [ESCREVER: o que este caso me ensinou, em uma ou duas frases]
+  Antes da entrega, o log de depuração saiu e o `.agents/hooks.json` passou a
+  usar caminhos relativos a `.agents` (`../tools/guards/...`), para funcionar
+  em qualquer máquina. O bloqueio dentro do agy continua sem prova.
 
 ## 6. O MCP no Antigravity não leu a config do projeto
 
@@ -150,7 +143,6 @@ marca `[ESCREVER: ...]`.
 - **Correção.** Contornado: servidor adicionado pela interface (Manage MCP
   Servers > View raw config), com caminho absoluto do `server.mjs` e
   `API_URL` `http://localhost:3000`. Conectou com as mesmas 2 tools.
-- **Lição.** [ESCREVER: o que este caso me ensinou, em uma ou duas frases]
 
 ## 7. E-mail da conta aparecendo em print
 
@@ -162,7 +154,6 @@ marca `[ESCREVER: ...]`.
   Antes, em 16/12, o agente já tinha aberto os prints novos para conferir que
   não havia token, segredo nem dado real (diário de [16/12](sessoes/2026-12-16.md),
   sessão das 03:57).
-- **Lição.** [ESCREVER: o que este caso me ensinou, em uma ou duas frases]
 
 ## 8. AGENTS.md cita um arquivo que não vai para o repositório
 
@@ -184,7 +175,6 @@ marca `[ESCREVER: ...]`.
   [16/12](sessoes/2026-12-16.md), sessão das 03:22).
 - **Causa.** Uma receita rejeitada depois de aprovada ainda iria para o ERP.
 - **Correção.** O worker passou a conferir o status; entrou em `a240967`.
-- **Lição.** [ESCREVER: o que este caso me ensinou, em uma ou duas frases]
 
 ## 10. O 422 devolvia o nome de uma chave inventada
 
@@ -195,7 +185,6 @@ marca `[ESCREVER: ...]`.
   [15/12](sessoes/2026-12-15.md), sessão das 21:42).
 - **Correção.** Só nomes do schema e `status` aparecem; o resto vira
   `(campo desconhecido)`. Entrou em `aeedb71`.
-- **Lição.** [ESCREVER: o que este caso me ensinou, em uma ou duas frases]
 
 ## 11. `Dockerfile` com `NODE_ENV=development`
 
@@ -205,7 +194,6 @@ marca `[ESCREVER: ...]`.
   [15/12](sessoes/2026-12-15.md), sessão das 21:15).
 - **Correção.** Variável tirada do `Dockerfile`, verificado com a imagem
   rodando sem o compose.
-- **Lição.** [ESCREVER: o que este caso me ensinou, em uma ou duas frases]
 
 ## 12. O vitest do host rodava testes de outras worktrees
 
@@ -217,7 +205,6 @@ marca `[ESCREVER: ...]`.
 - **Correção.** `exclude: [...configDefaults.exclude, ".claude/worktrees/**"]`
   no `vitest.config.ts` (entrou em `02beee0`) e `.claude/worktrees/` no
   `.gitignore`.
-- **Lição.** [ESCREVER: o que este caso me ensinou, em uma ou duas frases]
 
 ## 13. Guia: status `SENT` que o banco não aceita
 
@@ -228,7 +215,6 @@ marca `[ESCREVER: ...]`.
 - **Correção.** Grava `DELIVERED` no banco e o `GET` mostra `SENT`, sem
   migration. A [prova 17](provas/PROVAS-EXPLICADAS.md#17-a-demo-de-ponta-a-ponta-rodada-junto-com-o-mcp)
   mostra `SENT` na demo.
-- **Lição.** [ESCREVER: o que este caso me ensinou, em uma ou duas frases]
 
 ## 14. Guia: recriar o banco de teste com `DROP`
 
@@ -239,7 +225,6 @@ marca `[ESCREVER: ...]`.
 - **Correção.** `test/global-setup.ts` confere que o banco é `zeleno_test`,
   roda o migrate, dá `TRUNCATE` em todas as tabelas menos
   `schema_migrations` e roda o seed (`e47e106`).
-- **Lição.** [ESCREVER: o que este caso me ensinou, em uma ou duas frases]
 
 ## 15. O agente tentou `rm -rf` de uma pasta temporária
 
@@ -248,4 +233,3 @@ marca `[ESCREVER: ...]`.
 - **Como percebemos.** A trava de comandos destrutivos bloqueou (diário de
   [16/12](sessoes/2026-12-16.md), sessão das 03:14).
 - **Correção.** O agente refez sem apagar nada.
-- **Lição.** [ESCREVER: o que este caso me ensinou, em uma ou duas frases]

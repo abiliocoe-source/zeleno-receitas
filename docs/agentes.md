@@ -50,16 +50,12 @@ As travas ficam em tools/guards/core.mjs, com um adaptador fino por ferramenta.
 | Agente do Antigravity recusa ler o .env citando a regra do AGENTS.md (prova da regra, não do hook: o modelo nem chamou a ferramenta; a trava segue provada só à mão na prova 7) | [prova 30](provas/PROVAS-EXPLICADAS.md#30-o-agy-recusa-ler-o-env-pela-regra-do-agentsmd) | Antigravity (CLI agy) |
 | agy carrega o hook travas-zeleno do workspace (PreToolUse com matcher de run_command e Stop, ambos on; orca-status ao lado é global, não do projeto). Prova que carrega, não que bloqueia: `echo docker compose down -v` rodou sem bloqueio no agy; o que veio depois está no [caso 5](depuracoes.md#5-a-trava-do-antigravity-carrega-mas-não-bloqueou) | [prova 31](provas/PROVAS-EXPLICADAS.md#31-o-hooks-do-agy-lista-o-travas-zeleno-do-workspace) | Antigravity (CLI agy) |
 
-[ESCREVER: uma ou duas frases sobre o que não funcionou e o que você tentou,
-por exemplo a trava no Antigravity, que carrega no agy mas não foi vista
-bloqueando (ver [caso 5](depuracoes.md#5-a-trava-do-antigravity-carrega-mas-não-bloqueou)).]
-
 ## Diário de decisões
 
 O registro completo de cada sessão está em [sessoes/](sessoes/).
 Os erros e as depurações, caso a caso, estão em [depuracoes.md](depuracoes.md).
 
-Candidatos já registrados (fatos em [depuracoes.md](depuracoes.md)): casos
+Momentos em que a IA errou e alguém pegou (detalhes em [depuracoes.md](depuracoes.md)): casos
 [1](depuracoes.md#1-o-mcp-deixava-a-ia-aprovar-receita) (auditor),
 [9](depuracoes.md#9-o-worker-enviaria-uma-receita-rejeitada) (testador),
 [10](depuracoes.md#10-o-422-devolvia-o-nome-de-uma-chave-inventada) (testador),
@@ -67,14 +63,3 @@ Candidatos já registrados (fatos em [depuracoes.md](depuracoes.md)): casos
 [13](depuracoes.md#13-guia-status-sent-que-o-banco-não-aceita) e
 [14](depuracoes.md#14-guia-recriar-o-banco-de-teste-com-drop) (agente apontou o guia) e
 [15](depuracoes.md#15-o-agente-tentou-rm--rf-de-uma-pasta-temporária) (trava).
-
-### 1. [ESCREVER: título curto do momento]
-- Data e sessão: [ESCREVER: link para a nota do dia, ex.: sessoes/2026-12-16.md]
-- O que a IA propôs: [ESCREVER]
-- O que eu fiz: [ESCREVER]
-- Por quê: [ESCREVER]
-- Quem pegou: [ESCREVER: trava / auditor / testador / eu na revisão]
-
-### 2. [ESCREVER: segundo momento, mesmo formato]
-
-### 3. [ESCREVER: terceiro momento, mesmo formato]
