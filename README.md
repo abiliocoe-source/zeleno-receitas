@@ -1,14 +1,10 @@
-<!-- RASCUNHO: só fatos conferidos no repositório. Os porquês ficam com o Abilio: troque cada [sua frase] e [Por que eu: ...]. -->
-
 # zeleno-receitas
 
 ![ci](https://github.com/abiliocoe-source/zeleno-receitas/actions/workflows/ci.yml/badge.svg)
 
-API multi-tenant para farmácias de manipulação: recebe uma receita em PDF ou texto, a extração deixa a receita em `PENDING_REVIEW`, um farmacêutico aprova e o worker da outbox entrega a receita ao ERP configurado da farmácia.
+API multi-tenant para farmácias de manipulação: recebe uma receita em PDF ou texto, a IA extrai os dados, a receita fica em `PENDING_REVIEW` até um farmacêutico aprovar, e só então um worker entrega o pedido ao ERP da farmácia.
 
-[sua frase]
-
-## Rodar e testar (2 comandos)
+## Como rodar (2 comandos)
 
 Precisa só de Docker com Compose.
 
@@ -17,67 +13,52 @@ docker compose up -d --build --wait
 docker compose exec api npm test
 ```
 
-O primeiro sobe o Postgres 16 e a API (porta 3000, só em 127.0.0.1) e espera os dois healthchecks. Ao subir, a API roda `migrate` e `seed` e depois o servidor. Os testes usam o banco `zeleno_test`, nunca o `zeleno` de desenvolvimento.
+O primeiro sobe o Postgres 16 e a API (porta 3000, só em 127.0.0.1), roda as migrations e o seed e espera os healthchecks. O segundo roda a suíte inteira no banco `zeleno_test`; os três testes pedidos no desafio (isolamento, papel e ERP certo) estão em [`test/regras/`](test/regras/).
 
-## Fluxo completo (demo)
+Opcional, com tudo no ar: `docker compose exec api npm run demo` faz o fluxo completo para as duas farmácias, da receita enviada até a entrega no ERP.
 
-Com tudo no ar:
+## Decisões arquiteturais
 
-```sh
-docker compose exec api npm run demo
-```
+1. **Isolamento no banco, com RLS** ([001](docs/decisoes/001-RLS.md)). Todas as tabelas de farmácia têm `ENABLE` e `FORCE ROW LEVEL SECURITY`, e toda requisição roda dentro de `withTenant()`, com a API conectada como `zeleno_app` (sem superusuário nem `BYPASSRLS`). Escolhi RLS em vez de um schema por farmácia porque, com 200 farmácias, seriam 200 schemas para migrar e manter. (para mais informações: [001-RLS.md](docs/decisoes/001-RLS.md))
+2. **ERP desacoplado com outbox e adaptadores** ([002](docs/decisoes/002-ERP%20desacoplado%20com%20outbox%20e%20adaptadores.md)). A aprovação grava status, auditoria e um evento na `erp_outbox` na mesma transação e não chama o ERP. O worker entrega com `SKIP LOCKED`, tenta 5 vezes e marca `FAILED`. ERP novo é um adaptador em `src/erp/` e uma linha no registry. (para mais informações: [002-ERP desacoplado com outbox e adaptadores.md](docs/decisoes/002-ERP%20desacoplado%20com%20outbox%20e%20adaptadores.md))
+3. **IA atrás de uma interface** ([003](docs/decisoes/003-IA-atras-de-interface.md)). O `PrescriptionExtractor` devolve `unknown` e um schema Zod sem campo de status decide o que vale. A regra "a IA nunca aprova" tem quatro camadas: schema, status inicial do banco, papel `pharmacist` em `approvePrescription()` e o `CHECK aprovada_tem_autor`. (para mais informações: [003-IA-atras-de-interface.md](docs/decisoes/003-IA-atras-de-interface.md))
+4. **Token simulado com JWT** ([004](docs/decisoes/004-token-simulado.md)). JWT HS256 verificado com `jose`; tenant e papel vêm só do token, nunca do corpo, da URL ou de um header solto. `npm run token` gera um token para qualquer usuário do seed. (para mais informações: [004-token-simulado.md](docs/decisoes/004-token-simulado.md))
+5. **Logs por lista de permissão** ([005](docs/decisoes/005-logs-lista-de-permissao.md)). Os logs levam só IDs, método, rota, status e tempo; o `redact` é a rede de segurança e o erro do Postgres entra só com `code` e `constraint`. (para mais informações: [005-logs-lista-de-permissao.md](docs/decisoes/005-logs-lista-de-permissao.md))
 
-Para a Farmácia A (`tenant-a`) e a Farmácia B (`tenant-b`), a demo:
+## O que eu faria diferente em produção
 
-1. envia a receita de exemplo como atendente (201, `PENDING_REVIEW`);
-2. confere que antes da aprovação não há entrega ao ERP;
-3. tenta aprovar como atendente (403);
-4. aprova como farmacêutico (200);
-5. espera o worker entregar ao ERP da farmácia (status `SENT`).
+Hoje a leitura  do PDF roda no mesmo processo da API, limitando tamanho paginas e carateres, mas sem time limit. Em produção eu moveria isso para um worker_thread com resourceLimits e timeout, evitando que um PDF pesado trave a API inteira
 
-No fim, a Farmácia B tenta ler a receita da Farmácia A e recebe 404. A demo só roda com `NODE_ENV=development` e contra uma API em localhost, e imprime apenas IDs, status, nome do ERP e tentativas.
+Tornaria possível também a opção do farmacêutico editar os campos que a IA extrai antes de aprovar, gravando na auditoria a saída original e a editada pelo farmacêutico 
 
-Token de teste para chamar a API à mão:
+Separaria a etapa da API receber DATABASE_ADMIN_URL para rodar migrate e seed em uma etapa de deploy, deixando a API conectada apenas com o usuário restrito (zeleno_app).
 
-```sh
-docker compose exec api npm run -s token -- u-farm-a
-```
+Trocaria o segredo de desenvolvimento por um provedor de identidade, além de validar se o usuário continua ativo (hoje um token vale por 1 h sem consultar o banco).
 
-## Estrutura
+Removeria test/ e o MockExtractor do build final, instalando apenas dependências de runtime com npm ci --omit=dev.
 
-```
-src/
-  auth/            verificação do token (JWT HS256)
-  db/              pool e withTenant
-  prescriptions/   rotas, extrator (interface + MockExtractor), aprovação e status
-  erp/             interface ErpAdapter, erp-alpha, erp-beta e registry
-  outbox/          worker que entrega ao ERP
-  logging/         configuração dos logs
-db/
-  init/            papel zeleno_app (sem superuser e sem BYPASSRLS) e permissões
-  migrations/      SQL versionado
-  seed.sql         farmácias e usuários fictícios
-scripts/           migrate, seed, token, demo, agents-sync
-test/              testes Vitest; test/regras/ tem isolamento, papel, fluxo-erp, ia-nao-aprova e logs-sem-pii
-tools/
-  guards/          travas dos agentes (Claude Code e Antigravity)
-  mcp-receitas/    servidor MCP de desenvolvimento
-docs/              decisões, agentes, provas e diário (vault do Obsidian)
-.claude/  .agents/ skills, subagentes e hooks do Claude Code e do Antigravity
-AGENTS.md          regras para agentes (CLAUDE.md importa este arquivo)
-```
 
-## Decisões
+## Obsidian como memória do projeto
 
-[sua frase]
+Utilizei o Obsidian como memória do projeto para organizar e estruturar o repositório.
 
-[Por que eu: ...]
+![Grafo do Obsidian](docs/provas/grafo-obsidian.png)
 
-Decisões registradas em [docs/decisoes/](docs/decisoes/).
+## Índice do Repo
 
-## Riscos conhecidos (produção)
-
-- **Extração de PDF sem timeout.** O upload tem limites de 5 MB, 20 páginas e 20000 caracteres de texto (`src/prescriptions/routes.ts`), mas a leitura do PDF (unpdf) roda no processo da API sem limite de tempo. O extrator real precisa rodar em `worker_thread` com `resourceLimits`. [Por que eu: ...]
-- **Imagem de desenvolvimento.** O `Dockerfile` copia `test/` para a imagem e o `src/server.ts` usa o `MockExtractor` com as receitas de `test/fixtures`. [Por que eu: ...]
-- **Credencial de admin no processo da API.** O contêiner da API recebe `DATABASE_ADMIN_URL` porque roda `migrate` e `seed` antes do servidor (o servidor em si conecta como `zeleno_app`). Em produção o migrate deve ser um passo separado. [Por que eu: ...]
-- **Testes compartilham o banco `zeleno_test`.** Os arquivos rodam um por vez (`fileParallelism: false`) e o `globalSetup` zera o banco a cada rodada, então duas sessões não podem rodar `npm test` ao mesmo tempo. [Por que eu: ...]
+| Onde | O que tem |
+| --- | --- |
+| [docs/00-inicio.md](docs/00-inicio.md) | porta de entrada da vault do Obsidian |
+| [docs/decisoes/](docs/decisoes/) | as decisões 001 a 005, cada uma com os testes que a provam |
+| [docs/provas/PROVAS-EXPLICADAS.md](docs/provas/PROVAS-EXPLICADAS.md) | as 31 provas (prints), cada uma com o comando, o que mostra e por que importa |
+| [docs/agentes.md](docs/agentes.md) | ambiente de agentes: mapa das peças no Claude Code e no Antigravity, provas e diário de decisões |
+| [docs/depuracoes.md](docs/depuracoes.md) | 15 casos de erro e depuração, registrados por um agente de IA (Claude Code) |
+| [docs/sessoes/](docs/sessoes/) | diário de bordo, uma nota por dia |
+| [AGENTS.md](AGENTS.md) e [CLAUDE.md](CLAUDE.md) | regras para os agentes; o CLAUDE.md importa o AGENTS.md |
+| [src/](src/) | API: `auth`, `db` (`withTenant`), `prescriptions`, `erp`, `outbox` e `logging` |
+| [test/](test/) | testes Vitest; as regras indispensáveis em [test/regras/](test/regras/) |
+| [db/](db/) | papéis, migrations e seed |
+| [tools/guards/](tools/guards/) | travas (hooks) do Claude Code e do Antigravity |
+| [tools/mcp-receitas/](tools/mcp-receitas/) | servidor MCP próprio, sem ferramenta de aprovação |
+| [.claude/](.claude/) e [.agents/](.agents/) | skills, subagentes, regras e hooks de cada ferramenta |
+| [.github/workflows/ci.yml](.github/workflows/ci.yml) | CI que roda os 2 comandos |

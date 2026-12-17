@@ -10,11 +10,8 @@ Provada por: [test/arquivo.test.ts](../../test/arquivo.test.ts)
 
 **Decisão.** 
 
-**Alternativas.**
-- 
+**Pros** 
 
-**Consequências.**
-+ 
-− 
+**Contras**
 
-**[Por que eu]** [sua frase]
+**[Por que eu]** 

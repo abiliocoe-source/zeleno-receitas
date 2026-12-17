@@ -12,7 +12,7 @@ description: Registra a sessão de trabalho no diário de bordo do dia, em docs/
 3. Preencha só com fatos desta conversa. Em "Eu decidi", escreva o que a
    pessoa disse; sem o motivo, deixe "(motivo: preencher)".
 4. Nenhum dado de paciente, token ou conteúdo de .env. Só IDs.
-5. Links em Markdown com caminho relativo, como [001](../decisoes/001-rls.md).
+5. Links em Markdown com caminho relativo, como [001](../decisoes/001-RLS.md).
 6. Se algo merece ir para docs/agentes.md ou virar decisão, escreva em
    "Para promover". Não edite esses arquivos.
 7. Mostre o bloco para a pessoa revisar.

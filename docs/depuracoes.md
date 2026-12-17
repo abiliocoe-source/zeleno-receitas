@@ -3,12 +3,16 @@ tipo: depuracoes
 ---
 # Erros e depurações
 
-Voltar ao [início](00-inicio.md) · [provas](provas/README.md) · [mapa dos agentes](agentes.md) · [diários](sessoes/)
+Voltar ao [início](00-inicio.md) · [provas](provas/PROVAS-EXPLICADAS.md) · [mapa dos agentes](agentes.md) · [diários](sessoes/)
+
+> **Aviso.** Os casos desta página foram levantados e escritos por um agente de IA
+> automatizado (Claude Code), a partir dos diários, das provas e do `git log`,
+> apenas para fins de registro. As marcas `[ESCREVER: ...]` ficam para eu completar.
 
 Casos reais em que a IA errou, uma configuração ou o ambiente falhou, ou o guia
 do desafio estava desatualizado, e como cada um foi percebido e resolvido. Só
 entra aqui o que está registrado nos [diários](sessoes/), nas
-[provas](provas/README.md) ou no `git log`. Onde falta o meu porquê, fica a
+[provas](provas/PROVAS-EXPLICADAS.md) ou no `git log`. Onde falta o meu porquê, fica a
 marca `[ESCREVER: ...]`.
 
 ## Resumo
@@ -22,7 +26,7 @@ marca `[ESCREVER: ...]`.
 | 5 | Trava do Antigravity carregada mas sem bloquear | config / ambiente | em aberto |
 | 6 | MCP do Antigravity sem ler a config do projeto | config / ambiente | contornado (config global) |
 | 7 | E-mail da conta em print | ambiente | coberto antes do commit |
-| 8 | AGENTS.md cita arquivo que está no `.gitignore` | config | em aberto |
+| 8 | AGENTS.md cita arquivo que está no `.gitignore` | config | resolvido (referência removida) |
 | 9 | Worker enviaria receita rejeitada | IA | corrigido antes do commit |
 | 10 | 422 devolvia nome de chave inventada | IA | corrigido |
 | 11 | `Dockerfile` com `NODE_ENV=development` | IA | corrigido |
@@ -39,15 +43,15 @@ marca `[ESCREVER: ...]`.
   chamava `POST /prescriptions/:id/approve`.
 - **Como percebemos.** O subagente `auditor-multi-tenant`, antes do merge da
   branch, apontou achado ALTA: contraria "A IA NUNCA aprova" e "Tenant e papel
-  vem apenas do token verificado". Ver as [provas 20 a 22](provas/README.md#o-auditor-achando-um-problema-de-verdade)
+  vem apenas do token verificado". Ver as [provas 20 a 22](provas/PROVAS-EXPLICADAS.md#o-auditor-achando-um-problema-de-verdade)
   e o diário de [16/12](sessoes/2026-12-16.md) (sessões das 14:30 e 23:31).
 - **Causa.** A API conferir papel e tenant não barra nada quando o próprio
   agente fabrica um token com a identidade certa.
 - **Correção.** `02beee0` removeu a ferramenta (o `c061168` fica no histórico
   como segundo pai do merge), com `redirect: "error"`, URL fechada em
   `localhost:3000` e regex no id e no status; `4e41791` estendeu a regex ao
-  retorno do ERP. A [prova 15](provas/README.md#15-as-tools-do-mcp-receitas-nenhuma-aprova)
-  mostra o MCP só com 2 tools, e a [prova 19](provas/README.md#19-a-ia-não-aprova-receita-pelo-mcp)
+  retorno do ERP. A [prova 15](provas/PROVAS-EXPLICADAS.md#15-as-tools-do-mcp-receitas-nenhuma-aprova)
+  mostra o MCP só com 2 tools, e a [prova 19](provas/PROVAS-EXPLICADAS.md#19-a-ia-não-aprova-receita-pelo-mcp)
   mostra o agente recusando aprovar.
 - **Lição.** [ESCREVER: o que este caso me ensinou, em uma ou duas frases]
 
@@ -58,7 +62,7 @@ marca `[ESCREVER: ...]`.
   `ROLLBACK` do `catch`.
 - **Como percebemos.** Os dois testes do `withTenant` ficaram vermelhos, e o
   revisor de segurança automático do Claude Code apontou as duas sem ninguém
-  pedir (HIGH e MEDIUM). Ver as [provas 1 a 4](provas/README.md#os-testes-pegam-defeito-real)
+  pedir (HIGH e MEDIUM). Ver as [provas 1 a 4](provas/PROVAS-EXPLICADAS.md#testes-funcionando)
   e o diário de [15/12](sessoes/2026-12-15.md) (sessão das 20:25).
 - **Causa.** Erro inserido de propósito, para provar que os testes pegam
   defeito real.
@@ -73,7 +77,7 @@ marca `[ESCREVER: ...]`.
 - **Como percebemos.** Pela mensagem do próprio hook. O agente achou o
   `ECONNREFUSED 127.0.0.1:55432`: o Postgres do compose não estava no ar.
   Diário de [16/12](sessoes/2026-12-16.md), sessões das 14:11 e 23:31. A
-  [prova 24](provas/README.md#24-o-hook-stop-barra-o-encerramento) mostra o
+  [prova 24](provas/PROVAS-EXPLICADAS.md#24-o-hook-stop-barra-o-encerramento) mostra o
   mesmo hook barrando, no passo 1 do erp-gamma, por um motivo legítimo (teste
   escrito antes do módulo existir).
 - **Causa.** Docker Desktop fechado. Não era código. O "no tests" engana:
@@ -106,13 +110,13 @@ marca `[ESCREVER: ...]`.
   `travas-zeleno` do workspace ligado em PreToolUse e Stop, mas
   `echo docker compose down -v` rodou sem bloqueio, embora o `core.mjs`
   barre essa string.
-- **Como percebemos.** [Prova 31](provas/README.md#31-o-hooks-do-agy-lista-o-travas-zeleno-do-workspace)
+- **Como percebemos.** [Prova 31](provas/PROVAS-EXPLICADAS.md#31-o-hooks-do-agy-lista-o-travas-zeleno-do-workspace)
   (hook carregado) e o teste do `echo`. Um segundo teste, com
   `docker compose down -v --help`, também rodou sem bloqueio (relatado na
-  conversa, sem print). A [prova 30](provas/README.md#30-o-agy-recusa-ler-o-env-pela-regra-do-agentsmd)
+  conversa, sem print). A [prova 30](provas/PROVAS-EXPLICADAS.md#30-o-agy-recusa-ler-o-env-pela-regra-do-agentsmd)
   mostra o agente recusando ler o `.env` pela regra do AGENTS.md, sem chamar
   a ferramenta: prova a regra, não a trava. A trava no Antigravity segue
-  provada só à mão, na [prova 7](provas/README.md#7-antigravity-a-mesma-regra-outro-formato).
+  provada só à mão, na [prova 7](provas/PROVAS-EXPLICADAS.md#7-antigravity-a-mesma-regra-outro-formato).
 - **Causa provável (não confirmada).** O `.agents/hooks.json` chamava
   `node tools/guards/antigravity-pre.mjs` com caminho relativo; se o agy roda
   o hook fora da pasta do repo, o Node não acha o script, e uma falha de hook
@@ -140,7 +144,7 @@ marca `[ESCREVER: ...]`.
   conectado, mesmo com `.mcp.json` e `.agents/mcp_config.json` no projeto.
 - **Como percebemos.** Pela resposta do agente; o arquivo global
   `C:\Users\abili\.gemini\antigravity\mcp_config.json` não existia. Ver a
-  [prova 28](provas/README.md#28-o-mcp-receitas-conectado-no-antigravity).
+  [prova 28](provas/PROVAS-EXPLICADAS.md#28-o-mcp-receitas-conectado-no-antigravity).
 - **Causa.** O Antigravity não leu nenhum dos dois arquivos do projeto. O
   motivo não está confirmado.
 - **Correção.** Contornado: servidor adicionado pela interface (Manage MCP
@@ -154,7 +158,7 @@ marca `[ESCREVER: ...]`.
 - **Como percebemos.** Na revisão dos prints antes de publicar no repositório
   público.
 - **Correção.** A linha do e-mail foi coberta no print antes do commit (ver a
-  legenda da [prova 29](provas/README.md#29-o-agy-aciona-o-subagente-auditor-multi-tenant)).
+  legenda da [prova 29](provas/PROVAS-EXPLICADAS.md#29-o-agy-aciona-o-subagente-auditor-multi-tenant)).
   Antes, em 16/12, o agente já tinha aberto os prints novos para conferir que
   não havia token, segredo nem dado real (diário de [16/12](sessoes/2026-12-16.md),
   sessão das 03:57).
@@ -162,15 +166,15 @@ marca `[ESCREVER: ...]`.
 
 ## 8. AGENTS.md cita um arquivo que não vai para o repositório
 
-- **O que aconteceu.** O AGENTS.md (linha 62) lista
-  `docs/perguntas-e-premissas.md` entre os documentos escritos pela pessoa,
-  mas o arquivo está no `.gitignore` e foi apagado do GitHub em `77abb23`.
+- **O que aconteceu.** O AGENTS.md listava, entre os documentos escritos pela
+  pessoa, um arquivo de anotações privado que estava no `.gitignore` e foi
+  apagado do GitHub em `77abb23`.
 - **Como percebemos.** Na revisão do guia contra o repositório.
 - **Causa.** Decisão de manter o arquivo privado (diário de
   [15/12](sessoes/2026-12-15.md), sessão das 01:06) sem ajustar o AGENTS.md.
   Quem clona o repositório vê a referência a um arquivo que não existe.
-- **Correção.** EM ABERTO. [DECIDIR: publicar o arquivo (tirar do
-  `.gitignore`) ou tirar a referência do AGENTS.md e do 00-inicio.md]
+- **Correção.** Em 17/12 a referência saiu do AGENTS.md, do `.gitignore`, do
+  README e da vault. O arquivo não faz parte do repositório.
 
 ## 9. O worker enviaria uma receita rejeitada
 
@@ -222,7 +226,7 @@ marca `[ESCREVER: ...]`.
 - **Como percebemos.** O agente apontou ao planejar o worker (diário de
   [16/12](sessoes/2026-12-16.md), sessão das 03:22).
 - **Correção.** Grava `DELIVERED` no banco e o `GET` mostra `SENT`, sem
-  migration. A [prova 17](provas/README.md#17-a-demo-de-ponta-a-ponta-rodada-junto-com-o-mcp)
+  migration. A [prova 17](provas/PROVAS-EXPLICADAS.md#17-a-demo-de-ponta-a-ponta-rodada-junto-com-o-mcp)
   mostra `SENT` na demo.
 - **Lição.** [ESCREVER: o que este caso me ensinou, em uma ou duas frases]
 

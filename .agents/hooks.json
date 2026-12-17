@@ -4,7 +4,7 @@
       {
         "matcher": "read_file|write_file|edit_file|run_command",
         "hooks": [
-          { "type": "command", "command": "node tools/guards/antigravity-pre.mjs", "timeout": 10 }
+          { "type": "command", "command": "node C:/Users/abili/zeleno-receitas/tools/guards/antigravity-pre.mjs", "timeout": 10 }
         ]
       }
     ],

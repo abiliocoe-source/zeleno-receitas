@@ -59,7 +59,7 @@ API multi-tenant para farmácias de manipulação. Recebe uma receita em pdf ou 
 
 * No início de cada sessão, leia o diário de hoje, docs/sessoes/AAAA-MM-DD.md, se existir. A seção "Plano do dia" diz o que a pessoa quer fazer.
 * Antes de mudar uma área, leia a decisão dela em docs/decisoes/: 001 RLS, 002 outbox e ERP, 003 IA, 004 token, 005 logs. Se a mudança contrariar uma decisão, pare e pergunte.
-* docs/decisoes/, docs/agentes.md, docs/perguntas-e-premissas.md e o README são escritos pela pessoa. Agentes só sugerem texto no chat.
+* docs/decisoes/, docs/agentes.md e o README são escritos pela pessoa. Agentes só sugerem texto no chat.
 * Agentes escrevem na vault só no diário do dia, pela skill registrar-sessao, e só dentro da seção "Sessões".
 * Links em Markdown com caminho relativo, nunca \[\[wikilink]].
 * **Nada de dado de paciente, token ou conteúdo de .env nas notas (regras de Logs e de não ler .env).**

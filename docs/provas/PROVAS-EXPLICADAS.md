@@ -1,17 +1,17 @@
 ---
 tipo: provas
 ---
-# Provas
+# Provas explicadas
 
 Capturas de tela que provam o que o projeto diz. Cada prova tem o comando (quando
 há), o que mostra e por que importa. Voltar ao [início](../00-inicio.md) · ver o
-[mapa dos agentes](../agentes.md#provas) · ver os [erros e depurações](../depuracoes.md).
+[mapa dos agentes](../agentes.md#provas) · ver os [erros e depurações](../depuracoes.md) · voltar ao [README](../../README.md).
 
-## Índice
+## Índice das provas
 
 | Prova | O que prova | Ferramenta |
 | --- | --- | --- |
-| [1 a 4](#os-testes-pegam-defeito-real) | testes e revisor de segurança pegam defeito real no `withTenant` | Claude Code |
+| [1 a 4](#testes-funcionando) | testes e revisor de segurança pegam defeito real no `withTenant` | Claude Code |
 | [5 a 7](#travas-do-claude-code-e-do-antigravity) | travas `PreToolUse` barram `.env` e comando destrutivo | Claude Code e Antigravity (script à mão) |
 | [8 a 13](#a-api-no-ar) | API no ar: `/health`, 79 testes, aprovação com auditoria e outbox, demo, upload de PDF, logs sem CPF | Docker e PowerShell |
 | [14 a 19](#o-mcp-receitas-no-claude-code) | MCP `receitas` no Claude Code, sem ferramenta de aprovação | Claude Code |
@@ -25,7 +25,7 @@ há), o que mostra e por que importa. Voltar ao [início](../00-inicio.md) · ve
 | [30](#a-regra-do-env-no-antigravity) | agente recusa ler `.env` pela regra | Antigravity (CLI agy) |
 | [31](#os-hooks-do-projeto-carregados-no-antigravity) | `agy` carrega os hooks do projeto | Antigravity (CLI agy) |
 
-## Os testes pegam defeito real
+## Testes funcionando.
 
 Quatro capturas de tela de 15/12/2026 que mostram duas coisas: a suíte de testes
 fica vermelha quando o `withTenant` é quebrado de propósito, e o revisor de
@@ -462,7 +462,7 @@ para aparecerem no diff, sem colocá-los no commit) e depois
 `git diff --stat main`. Em código, só três arquivos: `src/erp/erp-gamma.ts`
 (51 linhas novas), `src/erp/registry.ts` (2 linhas novas) e
 `test/erp-gamma.test.ts` (226 linhas novas). O resto é documentação: o
-`docs/agentes.md`, o `docs/provas/README.md`, as provas 23 a 25 e o diário
+`docs/agentes.md`, o `docs/provas/README.md` (hoje `PROVAS-EXPLICADAS.md`), as provas 23 a 25 e o diário
 `docs/sessoes/2026-12-16.md`. Resultado: 9 arquivos alterados, 349 inserções
 e nenhuma remoção. Nenhum arquivo de `src/prescriptions/` aparece, ou seja,
 o ERP novo entrou sem mexer no fluxo de receitas.
